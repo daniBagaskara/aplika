@@ -1,0 +1,29 @@
+name: Deploy Aplika to cPanel
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch: # Supaya bisa dijalankan manual lewat tombol di tab Actions
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout kode
+        uses: actions/checkout@v4
+
+      - name: Deploy ke cPanel via SSH
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: ${{ secrets.SSH_PORT }}
+          script: |
+            set -e
+            cd ~/aplika
+            git config core.fileMode false
+            git pull origin main
+            bash deploy.sh
