@@ -22,12 +22,13 @@
         <form method="GET" action="{{ route('school.attendance.my-report') }}" class="row g-2 align-items-end">
             <div class="col-6 col-md-4">
                 <label class="form-label">Bulan</label>
+                @php
+                    $idMonths = [1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April', 5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus', 9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember'];
+                @endphp
                 <select name="month" class="form-select form-select-sm">
-                    @for($m = 1; $m <= 12; $m++)
-                        <option value="{{ $m }}" @selected((int) $month === $m)>
-                            {{ \Illuminate\Support\Carbon::create(2000, $m, 1)->translatedFormat('F') }}
-                        </option>
-                    @endfor
+                    @foreach($idMonths as $m => $mName)
+                        <option value="{{ $m }}" @selected((int) $month === $m)>{{ $mName }}</option>
+                    @endforeach
                 </select>
             </div>
             <div class="col-6 col-md-3">

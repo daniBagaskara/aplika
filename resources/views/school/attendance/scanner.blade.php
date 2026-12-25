@@ -1,184 +1,342 @@
-@extends('layouts.app')
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>Kiosk Scanner Absensi — {{ $school->name }}</title>
+    <link rel="icon" type="image/jpeg" href="{{ asset('assets/images/aplika-logo.jpg') }}">
+    <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
+    <meta name="theme-color" content="#0F172A">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap/bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/aplika.css') }}?v={{ filemtime(public_path('assets/css/aplika.css')) }}">
+    <style>
+        body.kiosk-body {
+            background: #F1F5F9;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            margin: 0;
+        }
+        .kiosk-topbar {
+            background: linear-gradient(135deg, #0F172A 0%, #132544 65%, #0D4F5C 100%);
+            color: #FFFFFF;
+            padding: 0.75rem 1.25rem;
+            box-shadow: 0 4px 20px rgba(15, 23, 42, 0.16);
+        }
+        .kiosk-logo {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            object-fit: cover;
+            background: #FFFFFF;
+            padding: 2px;
+        }
+        .kiosk-clock {
+            font-size: clamp(1.35rem, 2.4vw, 2rem);
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            line-height: 1;
+            font-variant-numeric: tabular-nums;
+        }
+        .kiosk-main {
+            flex: 1;
+            padding: 1rem 1.25rem 1.5rem;
+            max-width: 1440px;
+            width: 100%;
+            margin: 0 auto;
+        }
+        .kiosk-camera-stage {
+            background: #0B1120;
+            border-radius: 16px;
+            min-height: 360px;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .kiosk-spotlight {
+            border-radius: 16px;
+            transition: border-color 0.25s ease, box-shadow 0.25s ease;
+            border: 2px solid #E2E8F0;
+        }
+        .kiosk-spotlight.state-success {
+            border-color: #0D9488;
+            box-shadow: 0 0 0 4px rgba(13, 148, 136, 0.12);
+        }
+        .kiosk-spotlight.state-warning {
+            border-color: #D97706;
+            box-shadow: 0 0 0 4px rgba(217, 119, 6, 0.14);
+        }
+        .kiosk-spotlight.state-danger {
+            border-color: #DC2626;
+            box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.12);
+        }
+        .kiosk-pulse-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #10B981;
+            display: inline-block;
+            box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.22);
+        }
+        .kiosk-mode-group .btn-outline-light {
+            border-color: rgba(255, 255, 255, 0.28);
+            color: rgba(255, 255, 255, 0.85);
+        }
+        .kiosk-mode-group .btn-check:checked + .btn-outline-light {
+            background: #0D9488;
+            border-color: #0D9488;
+            color: #FFFFFF;
+            font-weight: 600;
+        }
+        .kiosk-stat-pill {
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 12px;
+            padding: 0.65rem 0.9rem;
+        }
+    </style>
+</head>
+<body class="kiosk-body">
+@php
+    $presentTodayCount = $recentScans->where('status', \App\Models\Attendance::STATUS_PRESENT)->count();
+    $lateTodayCount = $recentScans->where('status', \App\Models\Attendance::STATUS_LATE)->count();
+    $checkoutTodayCount = $recentScans->whereNotNull('check_out_at')->count();
+@endphp
 
-@section('title', 'Scanner absensi QR')
+<header class="kiosk-topbar">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div class="d-flex align-items-center gap-3 min-w-0">
+            <img src="{{ $school->logoUrl() ?? asset('assets/images/aplika-logo.jpg') }}" alt="{{ $school->name }}" class="kiosk-logo flex-shrink-0">
+            <div class="min-w-0">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="fw-bold text-truncate">{{ $school->name }}</span>
+                    <span class="badge bg-teal text-white" style="background-color:#0D9488;">KIOSK QR</span>
+                </div>
+                <div class="small opacity-75 tabular-nums text-truncate">
+                    Batas Masuk: Siswa {{ $school->attendanceInCutoff('student') }} &middot; Guru {{ $school->attendanceInCutoff('teacher') }}
+                    &middot; Petugas: {{ auth()->user()->name }}
+                </div>
+            </div>
+        </div>
 
-@section('content')
-<div class="aplika-action-row">
-    <nav class="aplika-segmented" aria-label="Menu absensi">
-        <a href="{{ route('school.attendance.index') }}">Siswa</a>
-        @if($canTeacherAndRecap && auth()->user()->hasRole('school_admin', 'principal'))
-            <a href="{{ route('school.attendance.teachers') }}">Guru &amp; staf</a>
-        @endif
-        <a href="{{ route('school.attendance.scanner') }}" class="active">Scanner QR</a>
-        @if($canTeacherAndRecap)
-            <a href="{{ route('school.attendance.recap') }}">Rekap</a>
-        @endif
-        @if($school->hasFeature('attendance_analytics'))
-            <a href="{{ route('school.attendance.analytics') }}">Analitik</a>
-        @endif
-    </nav>
-    <div class="d-flex align-items-center gap-2">
-        <span class="plan-tag tabular-nums"><i class="bi bi-clock me-1"></i><span class="js-live-clock">--:--:--</span></span>
-    </div>
-</div>
+        <div class="text-center d-none d-lg-block">
+            <div class="kiosk-clock js-live-clock">--:--:--</div>
+            <div class="small opacity-75 js-live-date mt-1"></div>
+        </div>
 
-@if($holidayStatus['is_day_off'])
-    <div class="alert-aplika alert-aplika-warning mb-3">
-        <div>
-            <i class="bi bi-calendar-event me-2"></i>
-            <strong>Hari Libur:</strong> {{ $holidayStatus['label'] }}. Scan tetap diperbolehkan jika ada kegiatan khusus/ekstra.
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <div class="btn-group btn-group-sm kiosk-mode-group" role="group" aria-label="Mode absensi">
+                <input type="radio" class="btn-check" name="scan_mode" id="mode_auto" value="auto" checked>
+                <label class="btn btn-outline-light" for="mode_auto">Otomatis</label>
+
+                <input type="radio" class="btn-check" name="scan_mode" id="mode_in" value="check_in">
+                <label class="btn btn-outline-light" for="mode_in">Masuk</label>
+
+                <input type="radio" class="btn-check" name="scan_mode" id="mode_out" value="check_out">
+                <label class="btn btn-outline-light" for="mode_out">Pulang</label>
+            </div>
+
+            <div class="form-check form-switch m-0 px-2 py-1 rounded-2" style="background:rgba(255,255,255,.1);">
+                <input class="form-check-input ms-0 me-1" type="checkbox" id="toggle-voice-tts" checked>
+                <label class="form-check-label small text-white" for="toggle-voice-tts" title="Ucapkan nama saat scan berhasil">Suara</label>
+            </div>
+
+            <button type="button" id="btn-kiosk-fullscreen" class="btn btn-sm btn-outline-light" title="Layar penuh">
+                <i class="bi bi-arrows-fullscreen"></i>
+            </button>
+
+            <a href="{{ route('school.attendance.index') }}" class="btn btn-sm btn-light fw-semibold">
+                <i class="bi bi-arrow-left me-1"></i> Dashboard
+            </a>
         </div>
     </div>
-@endif
+</header>
 
-<div class="row g-3">
-    <div class="col-lg-7">
-        <div class="card card-aplika">
-            <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-                <div>
-                    <h2 class="aplika-section-title">Kiosk Scanner Absensi</h2>
-                    <div class="text-meta tabular-nums">
-                        Batas masuk: Siswa {{ $school->attendanceInCutoff('student') }} &middot; Guru {{ $school->attendanceInCutoff('teacher') }}
+<main class="kiosk-main">
+    @if($holidayStatus['is_day_off'])
+        <div class="alert-aplika alert-aplika-warning mb-3">
+            <div>
+                <i class="bi bi-calendar-event me-2"></i>
+                <strong>Hari Libur:</strong> {{ $holidayStatus['label'] }}. Scan tetap diperbolehkan untuk kegiatan khusus.
+            </div>
+        </div>
+    @endif
+
+    <div class="d-flex d-lg-none justify-content-between align-items-center bg-white border rounded-3 px-3 py-2 mb-3">
+        <span class="small text-muted js-live-date"></span>
+        <span class="fw-bold fs-5 tabular-nums js-live-clock text-aplika-primary">--:--:--</span>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-lg-7 d-flex flex-column gap-3">
+            <div class="card card-aplika border-0 shadow-sm">
+                <div class="card-body p-3">
+                    <ul class="nav nav-pills nav-fill mb-3 gap-2" id="scannerTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active fw-semibold" id="tab-camera-btn" data-bs-toggle="pill" data-bs-target="#tab-camera" type="button" role="tab">
+                                <i class="bi bi-camera-video me-1"></i> Kamera HP / Webcam
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link fw-semibold" id="tab-usb-btn" data-bs-toggle="pill" data-bs-target="#tab-usb" type="button" role="tab">
+                                <i class="bi bi-upc-scan me-1"></i> USB / Bluetooth 2D Scanner
+                            </button>
+                        </li>
+                    </ul>
+
+                    <div class="tab-content">
+                        <div class="tab-pane fade show active" id="tab-camera" role="tabpanel">
+                            <div class="kiosk-camera-stage mb-3">
+                                <div id="qr-reader" style="width: 100%;"></div>
+                                <div id="camera-placeholder" class="p-4 text-center text-white">
+                                    <i class="bi bi-qr-code-scan display-3 d-block mb-3 opacity-75"></i>
+                                    <div class="fw-semibold fs-5 mb-1">Siap Memindai QR Absensi</div>
+                                    <div class="small opacity-75 mb-4">Arahkan QR dari layar HP siswa{{ auth()->user()->hasRole('school_admin', 'principal') ? ' atau guru' : '' }} ke kamera.</div>
+                                    <button type="button" id="btn-start-camera" class="btn btn-aplika-primary px-4 py-2">
+                                        <i class="bi bi-camera-video me-2"></i> Aktifkan Kamera
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                <div class="small text-muted d-flex align-items-center gap-2">
+                                    <span class="kiosk-pulse-dot" id="camera-dot" style="background:#94A3B8;box-shadow:none;"></span>
+                                    <span id="camera-status">Kamera belum aktif.</span>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <button type="button" id="btn-switch-camera" class="btn btn-sm btn-aplika-secondary d-none">
+                                        <i class="bi bi-arrow-repeat me-1"></i> Ganti Kamera
+                                    </button>
+                                    <button type="button" id="btn-stop-camera" class="btn btn-sm btn-outline-danger d-none">
+                                        <i class="bi bi-stop-circle me-1"></i> Matikan Kamera
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="tab-pane fade" id="tab-usb" role="tabpanel">
+                            <div class="p-4 rounded-4 bg-light border text-center mb-3">
+                                <i class="bi bi-upc-scan display-4 text-aplika-primary d-block mb-2"></i>
+                                <div class="fw-bold fs-5 mb-1">Mode Hardware Scanner (Plug &amp; Play)</div>
+                                <div class="small text-muted mb-3">Colokkan 2D QR Scanner USB/Bluetooth. Kursor otomatis terkunci di kolom bawah — arahkan ke layar HP, scan otomatis tercatat &lt; 0,5 detik.</div>
+                                <form id="usb-scan-form" autocomplete="off" class="mx-auto" style="max-width: 520px;">
+                                    <div class="input-group input-group-lg">
+                                        <span class="input-group-text bg-white"><span class="kiosk-pulse-dot"></span></span>
+                                        <input type="text" id="usb-scan-input" class="form-control tabular-nums" placeholder="Siap menerima scan QR...">
+                                        <button type="submit" class="btn btn-aplika-primary px-4">Proses</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
                     </div>
                 </div>
-                <div class="d-flex flex-wrap align-items-center gap-2">
-                    <div class="form-check form-switch m-0 small">
-                        <input class="form-check-input" type="checkbox" id="toggle-voice-tts" checked>
-                        <label class="form-check-label" for="toggle-voice-tts" title="Ucapkan nama saat scan berhasil">Suara</label>
-                    </div>
-                    <div class="btn-group btn-group-sm" role="group" aria-label="Mode absensi">
-                        <input type="radio" class="btn-check" name="scan_mode" id="mode_auto" value="auto" checked>
-                        <label class="btn btn-outline-secondary" for="mode_auto">Otomatis</label>
+            </div>
 
-                        <input type="radio" class="btn-check" name="scan_mode" id="mode_in" value="check_in">
-                        <label class="btn btn-outline-secondary" for="mode_in">Masuk</label>
-
-                        <input type="radio" class="btn-check" name="scan_mode" id="mode_out" value="check_out">
-                        <label class="btn btn-outline-secondary" for="mode_out">Pulang</label>
+            <div class="row g-2">
+                <div class="col-6 col-sm-3">
+                    <div class="kiosk-stat-pill">
+                        <div class="text-meta">Total Scan</div>
+                        <div class="fs-4 fw-bold tabular-nums" id="stat-total-scan">{{ $recentScans->count() }}</div>
                     </div>
                 </div>
-            </div>
-            <div class="card-body">
-                <ul class="nav nav-pills nav-fill mb-3 gap-2" id="scannerTabs" role="tablist">
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link active btn-sm" id="tab-camera-btn" data-bs-toggle="pill" data-bs-target="#tab-camera" type="button" role="tab">
-                            <i class="bi bi-camera me-1"></i> Kamera HP / Webcam
-                        </button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link btn-sm" id="tab-usb-btn" data-bs-toggle="pill" data-bs-target="#tab-usb" type="button" role="tab">
-                            <i class="bi bi-upc-scan me-1"></i> USB / Bluetooth Scanner
-                        </button>
-                    </li>
-                </ul>
-
-                <div class="tab-content">
-                    <div class="tab-pane fade show active" id="tab-camera" role="tabpanel">
-                        <div class="border rounded-3 bg-dark text-white text-center overflow-hidden position-relative mb-3" style="min-height: 280px;">
-                            <div id="qr-reader" style="width: 100%;"></div>
-                            <div id="camera-placeholder" class="p-5">
-                                <i class="bi bi-qr-code-scan display-5 d-block mb-2 opacity-75"></i>
-                                <div class="small opacity-75 mb-3">Klik tombol di bawah untuk mengaktifkan kamera dan mulai memindai QR siswa{{ auth()->user()->hasRole('school_admin', 'principal') ? ' / guru' : '' }}.</div>
-                                <button type="button" id="btn-start-camera" class="btn btn-aplika-primary btn-sm">
-                                    <i class="bi bi-camera-video me-1"></i> Aktifkan Kamera
-                                </button>
-                            </div>
-                        </div>
-                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-                            <div class="small text-muted" id="camera-status">Kamera belum aktif. Pastikan akses HTTPS/localhost diizinkan.</div>
-                            <div class="d-flex gap-2">
-                                <button type="button" id="btn-switch-camera" class="btn btn-sm btn-aplika-secondary d-none">
-                                    <i class="bi bi-arrow-repeat me-1"></i> Ganti Kamera
-                                </button>
-                                <button type="button" id="btn-stop-camera" class="btn btn-sm btn-outline-danger d-none">
-                                    <i class="bi bi-stop-circle me-1"></i> Matikan
-                                </button>
-                            </div>
-                        </div>
+                <div class="col-6 col-sm-3">
+                    <div class="kiosk-stat-pill">
+                        <div class="text-meta">Tepat Waktu</div>
+                        <div class="fs-4 fw-bold text-success tabular-nums" id="stat-present-scan">{{ $presentTodayCount }}</div>
                     </div>
-
-                    <div class="tab-pane fade" id="tab-usb" role="tabpanel">
-                        <div class="info-callout info-callout-neutral mb-3">
-                            <div class="fw-semibold mb-1"><i class="bi bi-usb-symbol me-1"></i> Mode Hardware Scanner (Plug &amp; Play)</div>
-                            <div class="small">Colokkan 2D QR Scanner USB/Bluetooth ke perangkat ini. Kursor akan otomatis terkunci di kolom di bawah — cukup arahkan scanner ke QR layar HP siswa/guru, data langsung tersimpan otomatis.</div>
-                        </div>
-                        <form id="usb-scan-form" autocomplete="off">
-                            <div class="input-group">
-                                <span class="input-group-text"><i class="bi bi-upc-scan"></i></span>
-                                <input type="text" id="usb-scan-input" class="form-control tabular-nums" placeholder="Siap menerima scan QR (otomatis Enter)...">
-                                <button type="submit" class="btn btn-aplika-primary">Proses</button>
-                            </div>
-                        </form>
+                </div>
+                <div class="col-6 col-sm-3">
+                    <div class="kiosk-stat-pill">
+                        <div class="text-meta">Terlambat</div>
+                        <div class="fs-4 fw-bold text-warning tabular-nums" id="stat-late-scan">{{ $lateTodayCount }}</div>
+                    </div>
+                </div>
+                <div class="col-6 col-sm-3">
+                    <div class="kiosk-stat-pill">
+                        <div class="text-meta">Sudah Pulang</div>
+                        <div class="fs-4 fw-bold text-primary tabular-nums" id="stat-checkout-scan">{{ $checkoutTodayCount }}</div>
                     </div>
                 </div>
             </div>
         </div>
-    </div>
 
-    <div class="col-lg-5">
-        <div class="card card-aplika mb-3" id="scan-result-card">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <h2 class="aplika-section-title">Hasil scan terakhir</h2>
-                <span class="text-meta js-live-date"></span>
-            </div>
-            <div class="card-body text-center py-4" id="scan-result-body">
-                <i class="bi bi-qr-code text-muted display-6 d-block mb-2"></i>
-                <div class="text-meta-sm">Belum ada QR dipindai pada sesi ini.</div>
-            </div>
-        </div>
-
-        <div class="card card-aplika">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <h2 class="aplika-section-title">Log scan hari ini</h2>
-                <span class="plan-tag tabular-nums" id="today-scan-count">{{ $recentScans->count() }}</span>
-            </div>
-            <div class="aplika-list-divider" id="today-scan-list" style="max-height: 360px; overflow-y: auto;">
-                @forelse($recentScans as $rec)
-                    <div class="aplika-list-row d-flex justify-content-between align-items-center gap-2" data-attendance-id="{{ $rec->id }}">
-                        <div class="min-w-0">
-                            <div class="fw-semibold text-truncate">
-                                {{ $rec->target_type === 'teacher' ? ($rec->teacher?->full_name ?? '-') : ($rec->student?->full_name ?? '-') }}
-                            </div>
-                            <div class="text-meta tabular-nums">
-                                {{ $rec->target_type === 'teacher' ? 'Guru' : ($rec->academicClass?->name ?? 'Siswa') }}
-                                &middot; Masuk {{ $rec->check_in_at?->format('H:i') ?? '-' }}
-                                @if($rec->check_out_at)
-                                    &middot; Pulang {{ $rec->check_out_at->format('H:i') }}
-                                @endif
-                            </div>
-                        </div>
-                        <span class="status-pill {{ $rec->statusBadgeClass() }} flex-shrink-0">
-                            <span class="status-dot"></span><span>{{ $rec->statusLabel() }}</span>
-                        </span>
+        <div class="col-lg-5 d-flex flex-column gap-3">
+            <div class="card card-aplika kiosk-spotlight bg-white shadow-sm" id="scan-result-card">
+                <div class="card-body text-center py-4 px-3" id="scan-result-body">
+                    <div class="rounded-circle bg-light d-inline-flex align-items-center justify-content-center mb-3" style="width: 96px; height: 96px;">
+                        <i class="bi bi-qr-code text-muted display-6"></i>
                     </div>
-                @empty
-                    <div class="aplika-list-row text-center text-meta-sm py-4" id="empty-scan-row">Belum ada data scan QR hari ini.</div>
-                @endforelse
+                    <div class="fw-semibold fs-5">Menunggu Pemindaian QR</div>
+                    <div class="text-meta-sm mt-1">Foto profil, nama, kelas, dan status kehadiran akan tampil besar di sini.</div>
+                </div>
+            </div>
+
+            <div class="card card-aplika border-0 shadow-sm flex-grow-1">
+                <div class="card-header d-flex justify-content-between align-items-center bg-white">
+                    <h2 class="aplika-section-title mb-0">Log Scan Hari Ini</h2>
+                    <span class="plan-tag tabular-nums" id="today-scan-count">{{ $recentScans->count() }}</span>
+                </div>
+                <div class="aplika-list-divider" id="today-scan-list" style="max-height: 360px; overflow-y: auto;">
+                    @forelse($recentScans as $rec)
+                        <div class="aplika-list-row d-flex justify-content-between align-items-center gap-2" data-attendance-id="{{ $rec->id }}">
+                            <div class="min-w-0">
+                                <div class="fw-semibold text-truncate">
+                                    {{ $rec->target_type === 'teacher' ? ($rec->teacher?->full_name ?? '-') : ($rec->student?->full_name ?? '-') }}
+                                </div>
+                                <div class="text-meta tabular-nums">
+                                    {{ $rec->target_type === 'teacher' ? 'Guru' : ($rec->academicClass?->name ?? 'Siswa') }}
+                                    &middot; Masuk {{ $rec->check_in_at?->format('H:i') ?? '-' }}
+                                    @if($rec->check_out_at)
+                                        &middot; Pulang {{ $rec->check_out_at->format('H:i') }}
+                                    @endif
+                                </div>
+                            </div>
+                            <span class="status-pill {{ $rec->statusBadgeClass() }} flex-shrink-0">
+                                <span class="status-dot"></span><span>{{ $rec->statusLabel() }}</span>
+                            </span>
+                        </div>
+                    @empty
+                        <div class="aplika-list-row text-center text-meta-sm py-4" id="empty-scan-row">Belum ada data scan QR hari ini.</div>
+                    @endforelse
+                </div>
             </div>
         </div>
     </div>
-</div>
-@endsection
+</main>
 
-@push('scripts')
+<script src="{{ asset('assets/vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ asset('assets/js/aplika.js') }}?v={{ filemtime(public_path('assets/js/aplika.js')) }}"></script>
 <script src="{{ asset('assets/vendor/html5-qrcode/html5-qrcode.min.js') }}"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const scanUrl = @json(route('school.attendance.scanner.scan'));
     const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
 
+    const resultCard = document.getElementById('scan-result-card');
     const resultBody = document.getElementById('scan-result-body');
     const scanList = document.getElementById('today-scan-list');
     const scanCount = document.getElementById('today-scan-count');
+    const statTotal = document.getElementById('stat-total-scan');
+    const statPresent = document.getElementById('stat-present-scan');
+    const statLate = document.getElementById('stat-late-scan');
+    const statCheckout = document.getElementById('stat-checkout-scan');
     const usbForm = document.getElementById('usb-scan-form');
     const usbInput = document.getElementById('usb-scan-input');
     const voiceToggle = document.getElementById('toggle-voice-tts');
+    const fsBtn = document.getElementById('btn-kiosk-fullscreen');
 
     const btnStart = document.getElementById('btn-start-camera');
     const btnStop = document.getElementById('btn-stop-camera');
     const btnSwitch = document.getElementById('btn-switch-camera');
     const camPlaceholder = document.getElementById('camera-placeholder');
     const camStatus = document.getElementById('camera-status');
+    const camDot = document.getElementById('camera-dot');
 
     let html5QrCode = null;
     let cameras = [];
@@ -187,6 +345,16 @@ document.addEventListener('DOMContentLoaded', function () {
     let lastDecoded = '';
     let lastDecodedAt = 0;
 
+    if (fsBtn) {
+        fsBtn.addEventListener('click', function () {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen?.().catch(() => {});
+            } else {
+                document.exitFullscreen?.().catch(() => {});
+            }
+        });
+    }
+
     function playBeep(success) {
         try {
             const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -194,7 +362,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const gain = ctx.createGain();
             osc.type = success ? 'sine' : 'sawtooth';
             osc.frequency.setValueAtTime(success ? 880 : 280, ctx.currentTime);
-            gain.gain.setValueAtTime(0.15, ctx.currentTime);
+            gain.gain.setValueAtTime(0.16, ctx.currentTime);
             osc.connect(gain);
             gain.connect(ctx.destination);
             osc.start();
@@ -225,19 +393,29 @@ document.addEventListener('DOMContentLoaded', function () {
         return div.innerHTML;
     }
 
+    function bump(el) {
+        if (!el) return;
+        el.textContent = String(parseInt(el.textContent || '0', 10) + 1);
+    }
+
     function renderResult(ok, data) {
+        resultCard.classList.remove('state-success', 'state-warning', 'state-danger');
         if (!ok) {
+            resultCard.classList.add('state-danger');
             resultBody.innerHTML =
-                '<div class="alert-aplika alert-aplika-danger text-start mb-0">' +
-                '<div><i class="bi bi-x-circle-fill me-2"></i><strong>Gagal:</strong> ' + escapeHtml(data.message || 'Scan gagal.') + '</div>' +
-                '</div>';
+                '<div class="rounded-circle bg-danger bg-opacity-10 d-inline-flex align-items-center justify-content-center mb-3" style="width:88px;height:88px;">' +
+                '<i class="bi bi-x-lg text-danger display-6"></i></div>' +
+                '<div class="fw-bold fs-5 text-danger mb-1">Pemindaian Ditolak</div>' +
+                '<div class="small text-muted">' + escapeHtml(data.message || 'Scan gagal.') + '</div>';
             return;
         }
 
-        // Large 112px profile photo for immediate visual anti-proxy verification by gate staff
+        resultCard.classList.add(data.status === 'late' ? 'state-warning' : 'state-success');
+
+        const ringColor = data.status === 'late' ? '#D97706' : '#0D9488';
         const photoHtml = data.photo_url
-            ? '<img src="' + escapeHtml(data.photo_url) + '" alt="Foto" class="rounded-circle object-fit-cover mb-2 shadow-sm" style="width:112px;height:112px;border:3px solid #0d9488;">'
-            : '<div class="rounded-circle bg-light d-inline-flex align-items-center justify-content-center mb-2 border" style="width:112px;height:112px;"><i class="bi bi-person fs-1 text-muted"></i></div>';
+            ? '<img src="' + escapeHtml(data.photo_url) + '" alt="Foto" class="rounded-circle object-fit-cover mb-3 shadow-sm" style="width:124px;height:124px;border:4px solid ' + ringColor + ';">'
+            : '<div class="rounded-circle bg-light d-inline-flex align-items-center justify-content-center mb-3 border" style="width:124px;height:124px;border-color:' + ringColor + ' !important;"><i class="bi bi-person fs-1 text-muted"></i></div>';
 
         const holidayHtml = data.holiday_warning
             ? '<div class="small text-warning mt-2">' + escapeHtml(data.holiday_warning) + '</div>'
@@ -245,10 +423,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
         resultBody.innerHTML =
             photoHtml +
-            '<div class="fw-bold fs-4">' + escapeHtml(data.name) + '</div>' +
-            '<div class="text-meta mb-2">' + escapeHtml(data.meta) + '</div>' +
-            '<span class="status-pill ' + escapeHtml(data.status_badge) + ' mb-2"><span class="status-dot"></span><span>' + escapeHtml(data.status_label) + '</span></span>' +
-            '<div class="small fw-medium text-success">' + escapeHtml(data.message) + '</div>' +
+            '<div class="fw-bold fs-3 lh-sm mb-1">' + escapeHtml(data.name) + '</div>' +
+            '<div class="text-meta mb-3">' + escapeHtml(data.meta) + '</div>' +
+            '<div class="mb-2"><span class="status-pill ' + escapeHtml(data.status_badge) + ' px-3 py-1 fs-6"><span class="status-dot"></span><span>' + escapeHtml(data.status_label) + '</span></span></div>' +
+            '<div class="fw-semibold text-success">' + escapeHtml(data.message) + '</div>' +
             holidayHtml;
 
         speakAnnouncement(data);
@@ -273,7 +451,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
         scanList.prepend(row);
         if (!existingRow) {
-            scanCount.textContent = String(parseInt(scanCount.textContent || '0', 10) + 1);
+            bump(scanCount);
+            bump(statTotal);
+            if (data.status === 'late') bump(statLate);
+            else if (data.status === 'present') bump(statPresent);
+        }
+        if (data.action === 'check_out') {
+            bump(statCheckout);
         }
     }
 
@@ -319,7 +503,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     async function startCamera(deviceId) {
         if (typeof Html5Qrcode === 'undefined') {
-            camStatus.textContent = 'Library kamera gagal dimuat. Pastikan koneksi internet tersedia atau gunakan tab USB Scanner.';
+            camStatus.textContent = 'Library kamera gagal dimuat. Gunakan tab USB Scanner.';
             return;
         }
         camPlaceholder.classList.add('d-none');
@@ -327,7 +511,7 @@ document.addEventListener('DOMContentLoaded', function () {
             html5QrCode = new Html5Qrcode('qr-reader');
         }
         try {
-            const config = { fps: 10, qrbox: { width: 230, height: 230 } };
+            const config = { fps: 12, qrbox: { width: 250, height: 250 } };
             await html5QrCode.start(
                 deviceId || { facingMode: 'environment' },
                 config,
@@ -342,7 +526,11 @@ document.addEventListener('DOMContentLoaded', function () {
                 },
                 () => {}
             );
-            camStatus.textContent = 'Kamera aktif — arahkan QR Code ke kotak pemindai.';
+            camStatus.textContent = 'Kamera aktif — siap memindai QR Code.';
+            if (camDot) {
+                camDot.style.background = '#10B981';
+                camDot.style.boxShadow = '0 0 0 4px rgba(16, 185, 129, 0.22)';
+            }
             btnStop.classList.remove('d-none');
             if (cameras.length > 1) btnSwitch.classList.remove('d-none');
         } catch (err) {
@@ -359,6 +547,10 @@ document.addEventListener('DOMContentLoaded', function () {
         btnStop.classList.add('d-none');
         btnSwitch.classList.add('d-none');
         camStatus.textContent = 'Kamera dimatikan.';
+        if (camDot) {
+            camDot.style.background = '#94A3B8';
+            camDot.style.boxShadow = 'none';
+        }
     }
 
     btnStart.addEventListener('click', async function () {
@@ -378,4 +570,5 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 });
 </script>
-@endpush
+</body>
+</html>

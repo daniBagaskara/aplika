@@ -20,6 +20,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AttendanceController extends Controller
@@ -160,8 +161,9 @@ class AttendanceController extends Controller
             ? Attendance::TARGET_TEACHER
             : Attendance::TARGET_STUDENT;
         $mode = $request->input('mode') === 'semester' ? 'semester' : 'month';
-        $year = $request->integer('year') ?: (int) now()->year;
-        $month = $mode === 'month' ? ($request->integer('month') ?: (int) now()->month) : null;
+        $viewMode = ($mode === 'month' && $request->input('view') === 'matrix') ? 'matrix' : 'summary';
+        $year = max(2020, min(2035, $request->integer('year') ?: (int) now()->year));
+        $month = $mode === 'month' ? max(1, min(12, $request->integer('month') ?: (int) now()->month)) : null;
         $semester = $mode === 'semester' ? ($request->integer('semester') === 2 ? 2 : 1) : null;
         $classId = ($targetType === Attendance::TARGET_STUDENT && $request->filled('class_id'))
             ? $request->integer('class_id')
@@ -176,17 +178,51 @@ class AttendanceController extends Controller
             classId: $classId
         );
 
+        $matrix = ($mode === 'month' && $viewMode === 'matrix')
+            ? $attendanceService->dailyMatrix($school, $targetType, $year, (int) $month, $classId)
+            : null;
+
         return view('school.attendance.recap', compact(
             'school',
             'classes',
             'targetType',
             'mode',
+            'viewMode',
             'year',
             'month',
             'semester',
             'classId',
-            'recap'
+            'recap',
+            'matrix'
         ));
+    }
+
+    public function exportRecap(Request $request, AttendanceService $attendanceService): BinaryFileResponse
+    {
+        Gate::authorize('viewAny', Attendance::class);
+
+        $school = $request->user()->school;
+        $targetType = $request->input('target_type') === Attendance::TARGET_TEACHER
+            ? Attendance::TARGET_TEACHER
+            : Attendance::TARGET_STUDENT;
+        $mode = $request->input('mode') === 'semester' ? 'semester' : 'month';
+        $year = max(2020, min(2035, $request->integer('year') ?: (int) now()->year));
+        $month = $mode === 'month' ? max(1, min(12, $request->integer('month') ?: (int) now()->month)) : null;
+        $semester = $mode === 'semester' ? ($request->integer('semester') === 2 ? 2 : 1) : null;
+        $classId = ($targetType === Attendance::TARGET_STUDENT && $request->filled('class_id'))
+            ? $request->integer('class_id')
+            : null;
+        $format = $request->input('format') === 'csv' ? 'csv' : 'xlsx';
+
+        return $attendanceService->exportRecapSpreadsheet(
+            school: $school,
+            targetType: $targetType,
+            year: $year,
+            month: $month,
+            semester: $semester,
+            classId: $classId,
+            format: $format
+        );
     }
 
     public function analytics(Request $request, AttendanceService $attendanceService): View

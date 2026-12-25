@@ -36,10 +36,35 @@ class AttendanceEnhancementTest extends TestCase
         $this->assertFileExists(public_path('sw.js'));
         $this->assertFileExists(public_path('assets/images/icon-192.png'));
         $this->assertFileExists(public_path('assets/images/icon-512.png'));
+        $this->assertFileExists(public_path('assets/images/icon-maskable-192.png'));
+        $this->assertFileExists(public_path('assets/images/icon-maskable-512.png'));
 
         $manifest = json_decode((string) file_get_contents(public_path('manifest.webmanifest')), true);
         $this->assertSame('standalone', $manifest['display']);
         $this->assertSame('Aplika', $manifest['short_name']);
+        $this->assertSame('#FFFFFF', $manifest['background_color']);
+        $purposes = array_column($manifest['icons'], 'purpose');
+        $this->assertContains('any', $purposes);
+        $this->assertContains('maskable', $purposes);
+    }
+
+    public function test_pwa_pdf_download_middleware_converts_inline_pdf_to_attachment(): void
+    {
+        $middleware = new \App\Http\Middleware\HandlePwaPdfDownload();
+
+        $reqDownload = \Illuminate\Http\Request::create('/siswa/raport/1/pdf?download=1', 'GET');
+        $resp = $middleware->handle($reqDownload, fn () => response('%PDF-1.4', 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="raport-1.pdf"',
+        ]));
+        $this->assertStringStartsWith('attachment;', (string) $resp->headers->get('Content-Disposition'));
+
+        $reqInline = \Illuminate\Http\Request::create('/siswa/raport/1/pdf', 'GET');
+        $respInline = $middleware->handle($reqInline, fn () => response('%PDF-1.4', 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="raport-1.pdf"',
+        ]));
+        $this->assertStringStartsWith('inline;', (string) $respInline->headers->get('Content-Disposition'));
     }
 
     public function test_academic_calendar_detects_holidays_and_effective_school_days(): void
@@ -469,5 +494,68 @@ class AttendanceEnhancementTest extends TestCase
         $school->refresh();
         $this->assertSame('06:45', $school->attendanceInCutoff('student'));
         $this->assertSame([1, 2, 3, 4, 5, 6], $school->effectiveSchoolDays('student'));
+    }
+
+    public function test_standalone_kiosk_scanner_daily_matrix_and_excel_export_work(): void
+    {
+        $proPlan = Plan::where('code', Plan::CODE_PRO)->firstOrFail();
+        $school = School::factory()->create(['plan_id' => $proPlan->id]);
+        $admin = User::factory()->forSchool($school, UserRole::SchoolAdmin)->create();
+        $class = AcademicClass::factory()->create(['school_id' => $school->id, 'name' => '7A']);
+        $student = Student::factory()->create(['school_id' => $school->id, 'class_id' => $class->id, 'full_name' => 'Budi Santoso']);
+
+        Attendance::create([
+            'school_id' => $school->id,
+            'attendance_date' => '2026-12-14',
+            'target_type' => Attendance::TARGET_STUDENT,
+            'student_id' => $student->id,
+            'class_id' => $class->id,
+            'status' => Attendance::STATUS_PRESENT,
+            'check_in_at' => '2026-12-14 07:05:00',
+            'check_in_method' => Attendance::METHOD_QR_CAMERA,
+        ]);
+
+        // 1. Standalone Kiosk Scanner has NO dashboard sidebar
+        $this->actingAs($admin)
+            ->get(route('school.attendance.scanner'))
+            ->assertOk()
+            ->assertSee('KIOSK QR')
+            ->assertDontSee('aplikaSidebar');
+
+        // 2. Recap Daily Matrix (1..31) renders cleanly
+        $this->actingAs($admin)
+            ->get(route('school.attendance.recap', [
+                'target_type' => 'student',
+                'mode' => 'month',
+                'view' => 'matrix',
+                'year' => 2026,
+                'month' => 12,
+            ]))
+            ->assertOk()
+            ->assertSee('Budi Santoso')
+            ->assertSee('att-cell-H');
+
+        // 3. Export Excel (.xlsx) & CSV return downloadable spreadsheets
+        $xlsxResp = $this->actingAs($admin)
+            ->get(route('school.attendance.recap.export', [
+                'target_type' => 'student',
+                'mode' => 'month',
+                'year' => 2026,
+                'month' => 12,
+                'format' => 'xlsx',
+            ]));
+        $xlsxResp->assertOk();
+        $this->assertStringContainsString('.xlsx', (string) $xlsxResp->headers->get('content-disposition'));
+
+        $csvResp = $this->actingAs($admin)
+            ->get(route('school.attendance.recap.export', [
+                'target_type' => 'student',
+                'mode' => 'month',
+                'year' => 2026,
+                'month' => 12,
+                'format' => 'csv',
+            ]));
+        $csvResp->assertOk();
+        $this->assertStringContainsString('.csv', (string) $csvResp->headers->get('content-disposition'));
     }
 }

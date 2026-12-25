@@ -315,4 +315,49 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
     }
+
+    // Native PDF download in PWA standalone & mobile browsers:
+    // Appends ?download=1 so server returns Content-Disposition: attachment
+    // and Android/iOS downloads cleanly instead of trapping the user in inline preview.
+    const isStandalonePwa = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+        || window.navigator.standalone === true;
+    const isMobileUa = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+
+    if (isStandalonePwa || isMobileUa) {
+        document.addEventListener('click', function (event) {
+            const link = event.target.closest('a[href]');
+            if (!link) return;
+            const rawHref = link.getAttribute('href');
+            if (!rawHref || rawHref.startsWith('#') || rawHref.startsWith('javascript:')) return;
+
+            let parsed;
+            try {
+                parsed = new URL(link.href, window.location.origin);
+            } catch (e) {
+                return;
+            }
+
+            if (parsed.origin !== window.location.origin) return;
+
+            const path = parsed.pathname.toLowerCase();
+            const isPdfRoute = path.endsWith('/pdf')
+                || path.endsWith('-pdf')
+                || path.includes('/invoice-pdf')
+                || path.includes('/receipt-pdf')
+                || path.includes('/bukti/');
+
+            if (!isPdfRoute) return;
+
+            event.preventDefault();
+            parsed.searchParams.set('download', '1');
+
+            const tmp = document.createElement('a');
+            tmp.href = parsed.toString();
+            tmp.setAttribute('download', '');
+            tmp.style.display = 'none';
+            document.body.appendChild(tmp);
+            tmp.click();
+            setTimeout(function () { tmp.remove(); }, 1000);
+        });
+    }
 });

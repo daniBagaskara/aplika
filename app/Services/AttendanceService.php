@@ -10,6 +10,11 @@ use App\Models\Teacher;
 use DomainException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use OpenSpout\Common\Entity\Row;
+use OpenSpout\Writer\CSV\Writer as CsvWriter;
+use OpenSpout\Writer\XLSX\Writer as XlsxWriter;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class AttendanceService
 {
@@ -222,11 +227,14 @@ class AttendanceService
                 ->where('school_id', $school->id)
                 ->where('status', 'active')
                 ->orderBy('full_name')
-                ->get(['id', 'full_name', 'position']);
+                ->get(['id', 'nip_or_nuptk', 'full_name', 'position']);
 
             foreach ($teachers as $teacher) {
                 $grouped[$teacher->id] = [
+                    'id' => $teacher->id,
+                    'identifier' => $teacher->nip_or_nuptk ?: '-',
                     'name' => $teacher->full_name,
+                    'group' => $teacher->position,
                     'meta' => $teacher->position,
                     'present' => 0,
                     'late' => 0,
@@ -250,9 +258,13 @@ class AttendanceService
             }
 
             foreach ($studentsQuery->get(['id', 'full_name', 'nis', 'class_id']) as $student) {
+                $clsName = $student->academicClass?->name ?? 'Tanpa rombel';
                 $grouped[$student->id] = [
+                    'id' => $student->id,
+                    'identifier' => $student->nis,
                     'name' => $student->full_name,
-                    'meta' => $student->nis.' · '.($student->academicClass?->name ?? 'Tanpa rombel'),
+                    'group' => $clsName,
+                    'meta' => $student->nis.' · '.$clsName,
                     'present' => 0,
                     'late' => 0,
                     'duty' => 0,
@@ -277,9 +289,13 @@ class AttendanceService
             $chart[$status] += $cnt;
         }
 
+        $rateSum = 0.0;
+        $rateCount = 0;
         foreach ($grouped as &$item) {
             if ($item['total'] > 0) {
                 $item['rate'] = round((($item['present'] + $item['late'] + $item['duty']) / $item['total']) * 100, 1);
+                $rateSum += $item['rate'];
+                $rateCount++;
             }
         }
 
@@ -287,7 +303,314 @@ class AttendanceService
             'rows' => array_values($grouped),
             'chart' => $chart,
             'effective_days' => $effectiveDaysCount,
+            'avg_rate' => $rateCount > 0 ? round($rateSum / $rateCount, 1) : 0.0,
+            'total_records' => array_sum($chart),
         ];
+    }
+
+    /**
+     * Builds a day-by-day attendance matrix (1..31) for a specific month.
+     *
+     * @return array{
+     *     days: array<int, array{day:int, date:string, weekday:string, is_day_off:bool, label:?string}>,
+     *     rows: array<int, array{id:int, identifier:string, name:string, group:string, cells:array<int, array{code:string, title:string}>, present:int, late:int, duty:int, sick:int, permission:int, absent:int, total:int, rate:float}>
+     * }
+     */
+    public function dailyMatrix(
+        School $school,
+        string $targetType,
+        int $year,
+        int $month,
+        ?int $classId = null
+    ): array {
+        $year = max(2020, min(2035, $year));
+        $month = max(1, min(12, $month));
+        $periodStart = Carbon::create($year, $month, 1)->startOfMonth();
+        $periodEnd = $periodStart->copy()->endOfMonth();
+        $daysInMonth = $periodStart->daysInMonth;
+
+        $effectiveSet = array_flip($this->calendarService->effectiveDatesBetween($school, $periodStart, $periodEnd, $targetType));
+        $weekdayShorts = [1 => 'Sn', 2 => 'Sl', 3 => 'Rb', 4 => 'Km', 5 => 'Jm', 6 => 'Sb', 7 => 'Mg'];
+
+        $days = [];
+        for ($d = 1; $d <= $daysInMonth; $d++) {
+            $dateObj = Carbon::create($year, $month, $d);
+            $dateStr = $dateObj->toDateString();
+            $isDayOff = ! isset($effectiveSet[$dateStr]);
+            $days[$d] = [
+                'day' => $d,
+                'date' => $dateStr,
+                'weekday' => $weekdayShorts[(int) $dateObj->dayOfWeekIso] ?? '',
+                'is_day_off' => $isDayOff,
+                'label' => $isDayOff ? 'Libur' : null,
+            ];
+        }
+
+        $entityColumn = $targetType === Attendance::TARGET_TEACHER ? 'teacher_id' : 'student_id';
+        $records = DB::table('attendances')
+            ->select($entityColumn.' as entity_id', 'attendance_date', 'status', 'check_in_at', 'check_out_at')
+            ->where('school_id', $school->id)
+            ->where('target_type', $targetType)
+            ->whereBetween('attendance_date', [$periodStart->toDateString(), $periodEnd->toDateString()])
+            ->whereNotNull($entityColumn)
+            ->when($targetType === Attendance::TARGET_STUDENT && $classId !== null, fn ($q) => $q->where('class_id', $classId))
+            ->get();
+
+        $recordMap = [];
+        foreach ($records as $rec) {
+            $dayNum = (int) substr((string) $rec->attendance_date, 8, 2);
+            $recordMap[(int) $rec->entity_id][$dayNum] = $rec;
+        }
+
+        $statusCodeMap = [
+            Attendance::STATUS_PRESENT => 'H',
+            Attendance::STATUS_LATE => 'T',
+            Attendance::STATUS_DUTY => 'D',
+            Attendance::STATUS_SICK => 'S',
+            Attendance::STATUS_PERMISSION => 'I',
+            Attendance::STATUS_ABSENT => 'A',
+        ];
+        $statusLabels = Attendance::statusOptions(true);
+
+        $entities = [];
+        if ($targetType === Attendance::TARGET_TEACHER) {
+            foreach (Teacher::withoutSchoolScope()->where('school_id', $school->id)->where('status', 'active')->orderBy('full_name')->get(['id', 'nip_or_nuptk', 'full_name', 'position']) as $t) {
+                $entities[] = ['id' => $t->id, 'identifier' => $t->nip_or_nuptk ?: '-', 'name' => $t->full_name, 'group' => $t->position];
+            }
+        } else {
+            $sq = Student::withoutSchoolScope()->with('academicClass:id,name')->where('school_id', $school->id)->where('status', 'active')->orderBy('full_name');
+            if ($classId !== null) {
+                $sq->where('class_id', $classId);
+            }
+            foreach ($sq->get(['id', 'nis', 'full_name', 'class_id']) as $s) {
+                $entities[] = ['id' => $s->id, 'identifier' => $s->nis, 'name' => $s->full_name, 'group' => $s->academicClass?->name ?? 'Tanpa rombel'];
+            }
+        }
+
+        $rows = [];
+        foreach ($entities as $ent) {
+            $counts = ['present' => 0, 'late' => 0, 'duty' => 0, 'sick' => 0, 'permission' => 0, 'absent' => 0, 'total' => 0];
+            $cells = [];
+            for ($d = 1; $d <= $daysInMonth; $d++) {
+                $rec = $recordMap[$ent['id']][$d] ?? null;
+                if ($rec !== null) {
+                    $st = (string) $rec->status;
+                    $code = $statusCodeMap[$st] ?? '?';
+                    if (isset($counts[$st])) {
+                        $counts[$st]++;
+                        $counts['total']++;
+                    }
+                    $inTime = $rec->check_in_at ? substr((string) $rec->check_in_at, 11, 5) : null;
+                    $outTime = $rec->check_out_at ? substr((string) $rec->check_out_at, 11, 5) : null;
+                    $title = ($statusLabels[$st] ?? $st)
+                        .($inTime ? " · Masuk {$inTime}" : '')
+                        .($outTime ? " · Pulang {$outTime}" : '');
+                    $cells[$d] = ['code' => $code, 'title' => $title];
+                } elseif ($days[$d]['is_day_off']) {
+                    $cells[$d] = ['code' => 'L', 'title' => 'Hari Libur'];
+                } else {
+                    $cells[$d] = ['code' => '', 'title' => 'Belum tercatat'];
+                }
+            }
+
+            $rate = $counts['total'] > 0
+                ? round((($counts['present'] + $counts['late'] + $counts['duty']) / $counts['total']) * 100, 1)
+                : 0.0;
+
+            $rows[] = [
+                ...$ent,
+                'cells' => $cells,
+                ...$counts,
+                'rate' => $rate,
+            ];
+        }
+
+        return [
+            'days' => $days,
+            'rows' => $rows,
+        ];
+    }
+
+    public function exportRecapSpreadsheet(
+        School $school,
+        string $targetType,
+        int $year,
+        ?int $month = null,
+        ?int $semester = null,
+        ?int $classId = null,
+        string $format = 'xlsx'
+    ): BinaryFileResponse {
+        $format = strtolower($format) === 'csv' ? 'csv' : 'xlsx';
+        $isTeacher = $targetType === Attendance::TARGET_TEACHER;
+        $recap = $this->recap($school, $targetType, $year, $month, $semester, $classId);
+
+        $monthNames = [
+            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+            5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+            9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+        ];
+        $periodLabel = $month !== null
+            ? ($monthNames[$month] ?? "Bulan {$month}")." {$year}"
+            : 'Semester '.($semester === 2 ? 'Genap' : 'Ganjil')." {$year}";
+
+        $classLabel = '';
+        if (! $isTeacher && $classId !== null) {
+            $cls = AcademicClass::withoutSchoolScope()->where('school_id', $school->id)->find($classId);
+            $classLabel = $cls ? '-'.Str::slug($cls->name) : '';
+        }
+
+        $targetSlug = $isTeacher ? 'guru' : 'siswa';
+        $periodSlug = $month !== null ? sprintf('%04d-%02d', $year, $month) : sprintf('%04d-sem%d', $year, $semester ?: 1);
+        $filename = "rekap-absensi-{$targetSlug}{$classLabel}-{$periodSlug}.{$format}";
+
+        $tempDir = storage_path('app/tmp-exports');
+        if (! is_dir($tempDir)) {
+            @mkdir($tempDir, 0755, true);
+        }
+        $tempPath = $tempDir.DIRECTORY_SEPARATOR.'att-'.Str::uuid().'.'.$format;
+
+        $writer = $format === 'csv' ? new CsvWriter() : new XlsxWriter();
+        $writer->openToFile($tempPath);
+
+        if ($writer instanceof XlsxWriter) {
+            $writer->getCurrentSheet()->setName('Rekap Ringkasan');
+        }
+
+        // Metadata header block
+        $writer->addRow(Row::fromValues(['REKAP KEHADIRAN '.strtoupper($isTeacher ? 'GURU & STAF' : 'SISWA')]));
+        $writer->addRow(Row::fromValues(['Sekolah', $this->safeCell($school->name), 'Periode', $periodLabel]));
+        $writer->addRow(Row::fromValues(['Hari Efektif', $recap['effective_days'], 'Rata-rata Kehadiran', $recap['avg_rate'].'%']));
+        $writer->addRow(Row::fromValues([]));
+
+        $headers = $isTeacher
+            ? ['No', 'NIP / NUPTK', 'Nama Lengkap', 'Jabatan', 'Hadir', 'Terlambat', 'Dinas', 'Sakit', 'Izin', 'Alpa', 'Total Tercatat', 'Hari Efektif', 'Kehadiran (%)']
+            : ['No', 'NIS', 'Nama Lengkap', 'Kelas / Rombel', 'Hadir', 'Terlambat', 'Sakit', 'Izin', 'Alpa', 'Total Tercatat', 'Hari Efektif', 'Kehadiran (%)'];
+
+        $writer->addRow(Row::fromValues($headers));
+
+        $no = 1;
+        foreach ($recap['rows'] as $row) {
+            $values = $isTeacher
+                ? [
+                    $no++,
+                    $this->safeCell($row['identifier']),
+                    $this->safeCell($row['name']),
+                    $this->safeCell($row['group']),
+                    $row['present'],
+                    $row['late'],
+                    $row['duty'],
+                    $row['sick'],
+                    $row['permission'],
+                    $row['absent'],
+                    $row['total'],
+                    $recap['effective_days'],
+                    $row['total'] > 0 ? $row['rate'] : 0,
+                ]
+                : [
+                    $no++,
+                    $this->safeCell($row['identifier']),
+                    $this->safeCell($row['name']),
+                    $this->safeCell($row['group']),
+                    $row['present'],
+                    $row['late'],
+                    $row['sick'],
+                    $row['permission'],
+                    $row['absent'],
+                    $row['total'],
+                    $recap['effective_days'],
+                    $row['total'] > 0 ? $row['rate'] : 0,
+                ];
+            $writer->addRow(Row::fromValues($values));
+        }
+
+        // Total summary row
+        $totalRow = $isTeacher
+            ? [
+                '', '', 'TOTAL KESELURUHAN', '',
+                $recap['chart']['present'],
+                $recap['chart']['late'],
+                $recap['chart']['duty'],
+                $recap['chart']['sick'],
+                $recap['chart']['permission'],
+                $recap['chart']['absent'],
+                $recap['total_records'],
+                $recap['effective_days'],
+                $recap['avg_rate'],
+            ]
+            : [
+                '', '', 'TOTAL KESELURUHAN', '',
+                $recap['chart']['present'],
+                $recap['chart']['late'],
+                $recap['chart']['sick'],
+                $recap['chart']['permission'],
+                $recap['chart']['absent'],
+                $recap['total_records'],
+                $recap['effective_days'],
+                $recap['avg_rate'],
+            ];
+        $writer->addRow(Row::fromValues($totalRow));
+
+        // Sheet 2: Daily Matrix (1..31) for XLSX monthly exports
+        if ($writer instanceof XlsxWriter && $month !== null) {
+            $matrix = $this->dailyMatrix($school, $targetType, $year, $month, $classId);
+            $sheet2 = $writer->addNewSheetAndMakeItCurrent();
+            $sheet2->setName('Matriks Harian');
+
+            $writer->addRow(Row::fromValues(['MATRIKS ABSENSI HARIAN — '.strtoupper($periodLabel)]));
+            $writer->addRow(Row::fromValues(['Keterangan: H = Hadir, T = Terlambat, D = Dinas, S = Sakit, I = Izin, A = Alpa, L = Libur']));
+            $writer->addRow(Row::fromValues([]));
+
+            $mHeaders = ['No', $isTeacher ? 'NIP/NUPTK' : 'NIS', 'Nama Lengkap', $isTeacher ? 'Jabatan' : 'Kelas'];
+            foreach ($matrix['days'] as $dayInfo) {
+                $mHeaders[] = $dayInfo['day'].' ('.$dayInfo['weekday'].')';
+            }
+            $mHeaders[] = 'H';
+            $mHeaders[] = 'T';
+            if ($isTeacher) {
+                $mHeaders[] = 'D';
+            }
+            $mHeaders[] = 'S';
+            $mHeaders[] = 'I';
+            $mHeaders[] = 'A';
+            $mHeaders[] = '%';
+            $writer->addRow(Row::fromValues($mHeaders));
+
+            $mNo = 1;
+            foreach ($matrix['rows'] as $mRow) {
+                $vals = [
+                    $mNo++,
+                    $this->safeCell($mRow['identifier']),
+                    $this->safeCell($mRow['name']),
+                    $this->safeCell($mRow['group']),
+                ];
+                foreach ($matrix['days'] as $dNum => $_) {
+                    $vals[] = $mRow['cells'][$dNum]['code'] ?? '';
+                }
+                $vals[] = $mRow['present'];
+                $vals[] = $mRow['late'];
+                if ($isTeacher) {
+                    $vals[] = $mRow['duty'];
+                }
+                $vals[] = $mRow['sick'];
+                $vals[] = $mRow['permission'];
+                $vals[] = $mRow['absent'];
+                $vals[] = $mRow['total'] > 0 ? $mRow['rate'] : 0;
+                $writer->addRow(Row::fromValues($vals));
+            }
+        }
+
+        $writer->close();
+
+        return response()->download($tempPath, $filename)->deleteFileAfterSend(true);
+    }
+
+    private function safeCell(string $value): string
+    {
+        if ($value !== '' && in_array($value[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+            return "'".$value;
+        }
+
+        return $value;
     }
 
     /**

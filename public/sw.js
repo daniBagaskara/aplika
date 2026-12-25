@@ -1,12 +1,14 @@
-const CACHE_NAME = 'aplika-static-v2';
+const CACHE_NAME = 'aplika-static-v4';
 const STATIC_ASSETS = [
   '/assets/vendor/bootstrap/bootstrap.min.css',
   '/assets/vendor/bootstrap/bootstrap.bundle.min.js',
   '/assets/vendor/bootstrap-icons/bootstrap-icons.min.css',
   '/assets/vendor/html5-qrcode/html5-qrcode.min.js',
   '/assets/images/aplika-logo.jpg',
-  '/assets/images/icon-192.png',
-  '/assets/images/icon-512.png',
+  '/assets/images/icon-192.png?v=2',
+  '/assets/images/icon-512.png?v=2',
+  '/assets/images/icon-maskable-192.png?v=2',
+  '/assets/images/icon-maskable-512.png?v=2',
   '/manifest.webmanifest',
 ];
 
@@ -42,13 +44,18 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Never cache dynamic QR, scanner, private media, or auth endpoints
+  // Never cache or intercept dynamic QR, scanner, private media, file downloads, or auth endpoints
   if (
+    url.searchParams.get('download') === '1' ||
     url.pathname.includes('/qr') ||
     url.pathname.includes('/scanner') ||
     url.pathname.includes('/photo') ||
     url.pathname.includes('/attachment') ||
     url.pathname.includes('/lampiran') ||
+    url.pathname.includes('/export') ||
+    url.pathname.endsWith('/pdf') ||
+    url.pathname.includes('-pdf') ||
+    url.pathname.includes('/bukti/') ||
     url.pathname.startsWith('/logout')
   ) {
     return;

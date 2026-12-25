@@ -187,7 +187,7 @@ Route::middleware(['auth', 'active.user', 'password.changed', 'role:school_admin
             // Setup Cepat 1-Klik (Khusus Admin Sekolah) & Pusat Panduan (Semua Staf/Guru)
             Route::middleware('role:school_admin')->group(function (): void {
                 Route::get('setup', [QuickSetupController::class, 'index'])->name('setup.index');
-                Route::post('setup', [QuickSetupController::class, 'apply'])->name('setup.apply');
+                Route::post('setup', [QuickSetupController::class, 'apply'])->middleware('throttle:10,1')->name('setup.apply');
             });
             Route::get('help', [QuickSetupController::class, 'help'])->name('help.index');
 
@@ -451,6 +451,7 @@ Route::middleware(['auth', 'active.user', 'password.changed', 'role:school_admin
             });
             Route::middleware(['role:school_admin,principal,teacher', 'plan.feature:attendance_teacher_recap'])->group(function (): void {
                 Route::get('attendance/recap', [AttendanceController::class, 'recap'])->name('attendance.recap');
+                Route::get('attendance/recap/export', [AttendanceController::class, 'exportRecap'])->middleware('throttle:20,1')->name('attendance.recap.export');
             });
             Route::middleware(['role:school_admin,principal,teacher', 'plan.feature:attendance_analytics'])->group(function (): void {
                 Route::get('attendance/analytics', [AttendanceController::class, 'analytics'])->name('attendance.analytics');

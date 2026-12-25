@@ -81,6 +81,7 @@
                     <tr>
                         <th>NIS</th>
                         <th>Nama lengkap</th>
+                        <th class="text-nowrap">Jam Masuk / Pulang</th>
                         <th class="col-w-status">Status</th>
                         <th class="col-w-note">Keterangan</th>
                     </tr>
@@ -96,6 +97,18 @@
                             <td class="card-cell-title">
                                 <div class="fw-semibold">{{ $student->full_name }}</div>
                                 <div class="text-meta tabular-nums d-md-none">NIS {{ $student->nis }}</div>
+                            </td>
+                            <td data-label="Jam" class="tabular-nums text-nowrap">
+                                @if($existing && ($existing->check_in_at || $existing->check_out_at))
+                                    <div class="small fw-medium">
+                                        {{ $existing->check_in_at?->format('H:i') ?? '--:--' }}
+                                        &ndash;
+                                        {{ $existing->check_out_at?->format('H:i') ?? '--:--' }}
+                                    </div>
+                                    <div class="text-meta">{{ $existing->methodLabel() }}</div>
+                                @else
+                                    <span class="text-meta">&mdash;</span>
+                                @endif
                             </td>
                             <td data-label="Status">
                                 <select name="entries[{{ $student->id }}][status]" class="form-select form-select-sm">

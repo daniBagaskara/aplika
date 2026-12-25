@@ -53,6 +53,7 @@
                     <tr>
                         <th>Nama lengkap</th>
                         <th>Jabatan</th>
+                        <th class="text-nowrap">Jam Masuk / Pulang</th>
                         <th class="col-w-status">Status</th>
                         <th class="col-w-note">Keterangan</th>
                     </tr>
@@ -69,6 +70,18 @@
                                 <div class="text-meta d-md-none">{{ $teacher->position }}</div>
                             </td>
                             <td class="d-none d-md-table-cell"><span class="plan-tag">{{ $teacher->position }}</span></td>
+                            <td data-label="Jam" class="tabular-nums text-nowrap">
+                                @if($existing && ($existing->check_in_at || $existing->check_out_at))
+                                    <div class="small fw-medium">
+                                        {{ $existing->check_in_at?->format('H:i') ?? '--:--' }}
+                                        &ndash;
+                                        {{ $existing->check_out_at?->format('H:i') ?? '--:--' }}
+                                    </div>
+                                    <div class="text-meta">{{ $existing->methodLabel() }}</div>
+                                @else
+                                    <span class="text-meta">&mdash;</span>
+                                @endif
+                            </td>
                             <td data-label="Status">
                                 <select name="entries[{{ $teacher->id }}][status]" class="form-select form-select-sm">
                                     @foreach($statusOptions as $val => $label)

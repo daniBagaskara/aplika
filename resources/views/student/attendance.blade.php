@@ -134,12 +134,13 @@
     <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
         <h2 class="aplika-section-title">Laporan kehadiran bulanan</h2>
         <form method="GET" action="{{ route('student.attendance') }}" class="d-flex gap-2">
+            @php
+                $idMonths = [1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April', 5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus', 9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember'];
+            @endphp
             <select name="month" class="form-select form-select-sm" onchange="this.form.submit()">
-                @for($m = 1; $m <= 12; $m++)
-                    <option value="{{ $m }}" @selected((int) $month === $m)>
-                        {{ \Illuminate\Support\Carbon::create(2000, $m, 1)->translatedFormat('F') }}
-                    </option>
-                @endfor
+                @foreach($idMonths as $m => $mName)
+                    <option value="{{ $m }}" @selected((int) $month === $m)>{{ $mName }}</option>
+                @endforeach
             </select>
             <input type="number" name="year" value="{{ $year }}" min="2020" max="2035" class="form-control form-control-sm tabular-nums" style="width: 90px;" onchange="this.form.submit()">
         </form>

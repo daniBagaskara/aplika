@@ -9,6 +9,7 @@
         @if(auth()->user()->hasRole('school_admin', 'principal'))
             <a href="{{ route('school.attendance.teachers') }}">Guru &amp; staf</a>
         @endif
+        <a href="{{ route('school.attendance.scanner') }}"><i class="bi bi-qr-code-scan me-1"></i>Scanner QR</a>
         <a href="{{ route('school.attendance.recap') }}">Rekap</a>
         <a href="{{ route('school.attendance.analytics') }}" class="active">Analitik</a>
     </nav>
@@ -23,11 +24,14 @@
             </div>
             <div class="col-6 col-md-3">
                 <label class="form-label">Bulan</label>
+                @php
+                    $idMonths = [1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April', 5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus', 9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember'];
+                @endphp
                 <select name="month" class="form-select form-select-sm">
                     <option value="">Sepanjang {{ $year }}</option>
-                    @for($m = 1; $m <= 12; $m++)
-                        <option value="{{ $m }}" @selected((int) $month === $m)>Bulan {{ $m }}</option>
-                    @endfor
+                    @foreach($idMonths as $m => $mName)
+                        <option value="{{ $m }}" @selected((int) $month === $m)>{{ $mName }}</option>
+                    @endforeach
                 </select>
             </div>
             @if($units->isNotEmpty())
