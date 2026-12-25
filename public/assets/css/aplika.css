@@ -1,0 +1,1559 @@
+:root {
+    /* Modern Blue + Emerald/Teal Palette */
+    --aplika-sidebar: #0B1F3A;
+    --aplika-sidebar-hover: rgba(255, 255, 255, 0.08);
+    --aplika-sidebar-border: rgba(255, 255, 255, 0.09);
+
+    --aplika-primary: #1D4ED8;
+    --aplika-primary-hover: #1E40AF;
+    --aplika-primary-tint: #EFF6FF;
+    --aplika-primary-ring: rgba(29, 78, 216, 0.14);
+
+    --aplika-accent: #0F766E;
+    --aplika-accent-bar: #0D9488;
+    --aplika-accent-hover: #115E59;
+    --aplika-accent-tint: #F0FDFA;
+
+    --aplika-canvas: #ECF1F7;
+    --aplika-surface: #FFFFFF;
+    --aplika-surface-subtle: #F4F7FB;
+    --aplika-border: #D8E2EE;
+    --aplika-border-strong: #C2D0E0;
+
+    --aplika-text: #0F172A;
+    --aplika-text-secondary: #425466;
+    --aplika-text-muted: #62748A;
+
+    /* Semantic Status Tokens */
+    --aplika-active-text: #15803D;
+    --aplika-active-dot: #16A34A;
+    --aplika-active-bg: #ECFDF5;
+
+    --aplika-warning-text: #B45309;
+    --aplika-warning-dot: #D97706;
+    --aplika-warning-bg: #FFFBEB;
+
+    --aplika-danger-text: #B91C1C;
+    --aplika-danger-dot: #DC2626;
+    --aplika-danger-bg: #FEF2F2;
+
+    --aplika-neutral-text: #475569;
+    --aplika-neutral-dot: #94A3B8;
+    --aplika-neutral-bg: #EFF3F8;
+
+    --aplika-shadow-sm: 0 1px 2px rgba(11, 31, 58, 0.05), 0 6px 18px -10px rgba(11, 31, 58, 0.12);
+    --aplika-shadow-md: 0 12px 30px -10px rgba(11, 31, 58, 0.18), 0 2px 6px rgba(11, 31, 58, 0.06);
+    --aplika-sidebar-width: 248px;
+}
+
+body {
+    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: var(--aplika-canvas);
+    background-image:
+        radial-gradient(circle at 12% 0%, rgba(29, 78, 216, 0.065), transparent 36%),
+        radial-gradient(circle at 96% 8%, rgba(13, 148, 136, 0.065), transparent 34%);
+    background-attachment: fixed;
+    color: var(--aplika-text);
+    font-size: 13.5px;
+    line-height: 1.5;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+
+.tabular-nums {
+    font-variant-numeric: tabular-nums;
+}
+
+.min-w-0 {
+    min-width: 0;
+}
+
+.text-meta {
+    font-size: 12px;
+    color: var(--aplika-text-muted);
+    line-height: 1.4;
+}
+
+.text-meta-sm {
+    font-size: 12.5px;
+    color: var(--aplika-text-muted);
+    line-height: 1.45;
+}
+
+.text-accent {
+    color: var(--aplika-accent);
+}
+
+.text-aplika-primary {
+    color: var(--aplika-primary);
+}
+
+.text-aplika-danger {
+    color: var(--aplika-danger-text);
+}
+
+.text-aplika-warning {
+    color: var(--aplika-warning-text);
+}
+
+.text-aplika-active {
+    color: var(--aplika-active-text);
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: 2px solid var(--aplika-primary);
+    outline-offset: 2px;
+}
+
+/* App Shell Layout */
+.aplika-wrapper {
+    display: flex;
+    min-height: 100vh;
+}
+
+.aplika-sidebar {
+    width: var(--aplika-sidebar-width);
+    background: linear-gradient(180deg, #0B1F3A 0%, #0D2542 58%, #0C2E3F 100%);
+    color: #FFFFFF;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1035;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    transition: transform 0.2s ease;
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 4px 0 24px -12px rgba(2, 6, 23, 0.45);
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+
+.aplika-brand {
+    padding: 0 1.25rem;
+    height: 60px;
+    border-bottom: 1px solid var(--aplika-sidebar-border);
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    text-decoration: none;
+    color: #FFFFFF;
+    flex-shrink: 0;
+}
+
+.aplika-brand:hover {
+    color: #FFFFFF;
+}
+
+.aplika-brand-mark {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background-color: #FFFFFF;
+    color: var(--aplika-primary);
+    font-weight: 700;
+    font-size: 0.9rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    overflow: hidden;
+    padding: 1px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.18);
+}
+
+.aplika-brand-mark-lg {
+    width: 42px;
+    height: 42px;
+}
+
+.aplika-brand-mark img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+    display: block;
+}
+
+.auth-logo {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+    background: #FFFFFF;
+    border: 1px solid var(--aplika-border);
+}
+
+.aplika-brand-title {
+    font-weight: 700;
+    font-size: 0.95rem;
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+}
+
+.aplika-brand-subtitle {
+    font-size: 11.5px;
+    color: rgba(255, 255, 255, 0.62);
+    display: block;
+    font-weight: 500;
+    max-width: 160px;
+}
+
+.aplika-nav-section {
+    padding: 1.15rem 1.25rem 0.35rem;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.46);
+}
+
+.aplika-nav {
+    list-style: none;
+    padding: 0 0.7rem;
+    margin: 0;
+}
+
+.aplika-nav-item {
+    margin-bottom: 2px;
+}
+
+.aplika-nav-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 8px;
+    color: rgba(255, 255, 255, 0.78);
+    text-decoration: none;
+    font-weight: 500;
+    font-size: 13.5px;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.aplika-nav-link:hover {
+    background-color: var(--aplika-sidebar-hover);
+    color: #FFFFFF;
+}
+
+.aplika-nav-link.active {
+    background: linear-gradient(135deg, #2563EB 0%, #0D9488 100%);
+    color: #FFFFFF;
+    font-weight: 600;
+    box-shadow: 0 6px 16px -6px rgba(37, 99, 235, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.aplika-nav-link.locked {
+    color: rgba(255, 255, 255, 0.52);
+}
+
+.aplika-nav-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    min-width: 0;
+}
+
+.aplika-nav-label i {
+    font-size: 15px;
+    width: 16px;
+    text-align: center;
+    opacity: 0.88;
+    flex-shrink: 0;
+}
+
+.tag-tier-nav {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #99F6E4;
+    background-color: rgba(13, 148, 136, 0.25);
+    padding: 1px 6px;
+    border-radius: 6px;
+}
+
+.aplika-sidebar-footer {
+    margin-top: auto;
+    padding: 0.95rem 1.25rem;
+    border-top: 1px solid var(--aplika-sidebar-border);
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.72);
+}
+
+/* Main Content Area */
+.aplika-main {
+    margin-left: var(--aplika-sidebar-width);
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+/* Single Header Topbar (60px, crisp white with soft elevation & accent rail) */
+.aplika-topbar {
+    background-color: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--aplika-border);
+    box-shadow: 0 1px 3px rgba(11, 31, 58, 0.04);
+    padding: 0 1.75rem;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    position: sticky;
+    top: 0;
+    z-index: 1020;
+}
+
+.aplika-topbar::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, #1D4ED8 0%, #0D9488 55%, #16A34A 100%);
+    opacity: 0.9;
+}
+
+.aplika-topbar-title {
+    font-size: 15.5px;
+    font-weight: 600;
+    color: var(--aplika-text);
+    letter-spacing: -0.015em;
+    margin: 0;
+    line-height: 1.25;
+}
+
+.aplika-topbar-meta {
+    font-size: 12.5px;
+    color: var(--aplika-text-muted);
+    padding-left: 0.65rem;
+    border-left: 1px solid var(--aplika-border);
+}
+
+.aplika-user-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background-color: var(--aplika-accent-tint);
+    color: var(--aplika-accent);
+    border: 1px solid rgba(15, 118, 110, 0.2);
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.aplika-content {
+    padding: 1.5rem 1.75rem 2.5rem;
+    flex: 1;
+    width: 100%;
+    max-width: 1440px;
+}
+
+/* Page Action Row */
+.aplika-action-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.aplika-page-title {
+    font-size: 21px;
+    font-weight: 600;
+    color: var(--aplika-text);
+    letter-spacing: -0.025em;
+    line-height: 1.25;
+    margin: 0;
+}
+
+.aplika-page-subtitle {
+    font-size: 13px;
+    color: var(--aplika-text-muted);
+    max-width: 68ch;
+    margin: 0;
+}
+
+.aplika-section-title {
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--aplika-text);
+    letter-spacing: -0.01em;
+    margin: 0;
+}
+
+/* Flash Alerts (flat, calm semantic tokens) */
+.alert-aplika {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.7rem 1rem;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.45;
+    margin-bottom: 1.25rem;
+    border: 1px solid transparent;
+}
+
+.alert-aplika-success {
+    background-color: var(--aplika-active-bg);
+    border-color: rgba(22, 163, 74, 0.22);
+    color: var(--aplika-active-text);
+}
+
+.alert-aplika-danger {
+    background-color: var(--aplika-danger-bg);
+    border-color: rgba(220, 38, 38, 0.22);
+    color: var(--aplika-danger-text);
+}
+
+.alert-aplika .btn-close {
+    width: 0.75rem;
+    height: 0.75rem;
+    padding: 0.25rem;
+    opacity: 0.55;
+    flex-shrink: 0;
+}
+
+.info-callout {
+    background-color: var(--aplika-accent-tint);
+    border: 1px solid rgba(15, 118, 110, 0.16);
+    border-radius: 10px;
+    padding: 0.85rem 1.1rem;
+    font-size: 13px;
+    color: var(--aplika-text-secondary);
+}
+
+.info-callout-blue {
+    background-color: var(--aplika-primary-tint);
+    border-color: rgba(29, 78, 216, 0.16);
+}
+
+.info-callout-neutral {
+    background-color: var(--aplika-neutral-bg);
+    border-color: var(--aplika-border);
+}
+
+/* Surface Cards & KPI Cards */
+.card-aplika {
+    background-color: var(--aplika-surface);
+    border: 1px solid var(--aplika-border);
+    border-radius: 14px;
+    box-shadow: var(--aplika-shadow-sm);
+    overflow: hidden;
+    transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.card-aplika .card-header {
+    background-color: #F7FAFD;
+    border-bottom: 1px solid var(--aplika-border);
+    padding: 0.9rem 1.25rem;
+    font-weight: 600;
+    font-size: 14.5px;
+    color: var(--aplika-text);
+}
+
+.card-aplika .card-body {
+    padding: 1.2rem 1.3rem;
+}
+
+.card-aplika .card-body-compact {
+    padding: 1rem 1.25rem;
+}
+
+.card-kpi-accent {
+    border-top: 3px solid var(--aplika-primary);
+}
+
+.kpi-label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--aplika-text-secondary);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.65rem;
+}
+
+.kpi-label i {
+    font-size: 14px;
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--aplika-accent-tint);
+    color: var(--aplika-accent);
+    border: 1px solid rgba(15, 118, 110, 0.14);
+}
+
+.kpi-value {
+    font-size: 27px;
+    font-weight: 700;
+    color: var(--aplika-text);
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+    font-variant-numeric: tabular-nums;
+    margin-bottom: 0.45rem;
+}
+
+.kpi-value-currency {
+    font-size: 21px;
+}
+
+.kpi-value-compact {
+    font-size: 20px;
+}
+
+.kpi-suffix {
+    font-size: 14.5px;
+    font-weight: 400;
+    color: var(--aplika-text-muted);
+    letter-spacing: 0;
+}
+
+.kpi-meta {
+    font-size: 12px;
+    color: var(--aplika-text-muted);
+    line-height: 1.4;
+}
+
+/* Anti Card-in-Card: List with thin dividers */
+.aplika-list-divider > .aplika-list-row {
+    padding: 0.95rem 1.25rem;
+    border-bottom: 1px solid var(--aplika-border);
+}
+
+.aplika-list-divider > .aplika-list-row:last-child {
+    border-bottom: none;
+}
+
+a.aplika-list-row:hover {
+    background-color: var(--aplika-surface-subtle);
+}
+
+/* Segmented Tabs (Filter Bar) */
+.aplika-segmented {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 4px;
+    background-color: var(--aplika-surface);
+    border: 1px solid var(--aplika-border);
+    border-radius: 10px;
+}
+
+.aplika-segmented a {
+    padding: 0.36rem 0.85rem;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--aplika-text-secondary);
+    text-decoration: none;
+    transition: background-color 0.15s ease, color 0.15s ease;
+    white-space: nowrap;
+}
+
+.aplika-segmented a:hover {
+    background-color: var(--aplika-neutral-bg);
+    color: var(--aplika-text);
+}
+
+.aplika-segmented a.active {
+    background-color: var(--aplika-primary);
+    color: #FFFFFF;
+    font-weight: 600;
+}
+
+/* Plan & Tier Monochrome Tag */
+.plan-tag {
+    display: inline-block;
+    background-color: var(--aplika-neutral-bg);
+    color: var(--aplika-text-secondary);
+    border: 1px solid var(--aplika-border);
+    border-radius: 6px;
+    padding: 2px 8px;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.4;
+    white-space: nowrap;
+}
+
+/* Semantic Status Pill with 6px dot */
+.status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 9px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.45;
+    white-space: nowrap;
+}
+
+.status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.status-active {
+    background-color: var(--aplika-active-bg);
+    color: var(--aplika-active-text);
+}
+
+.status-active .status-dot {
+    background-color: var(--aplika-active-dot);
+}
+
+.status-warning {
+    background-color: var(--aplika-warning-bg);
+    color: var(--aplika-warning-text);
+}
+
+.status-warning .status-dot {
+    background-color: var(--aplika-warning-dot);
+}
+
+.status-danger {
+    background-color: var(--aplika-danger-bg);
+    color: var(--aplika-danger-text);
+}
+
+.status-danger .status-dot {
+    background-color: var(--aplika-danger-dot);
+}
+
+.status-neutral {
+    background-color: var(--aplika-neutral-bg);
+    color: var(--aplika-neutral-text);
+}
+
+.status-neutral .status-dot {
+    background-color: var(--aplika-neutral-dot);
+}
+
+/* Quota Progress Bar (healthy teal/emerald, amber warn, red danger) */
+.quota-progress {
+    height: 5px;
+    background-color: #E2E8F0;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 6px;
+    min-width: 76px;
+}
+
+.quota-progress-bar {
+    height: 100%;
+    border-radius: 999px;
+    background-color: var(--aplika-accent-bar);
+}
+
+.quota-progress-bar.quota-blue {
+    background-color: var(--aplika-primary);
+}
+
+.quota-progress-bar.quota-warn {
+    background-color: var(--aplika-warning-dot);
+}
+
+.quota-progress-bar.quota-danger {
+    background-color: var(--aplika-danger-dot);
+}
+
+/* Buttons */
+.btn {
+    font-size: 13.5px;
+    font-weight: 500;
+    border-radius: 8px;
+    padding: 0.44rem 0.9rem;
+}
+
+.btn-sm {
+    font-size: 12.5px;
+    padding: 0.34rem 0.72rem;
+    border-radius: 7px;
+}
+
+.btn-aplika-primary {
+    background: linear-gradient(135deg, #1D4ED8 0%, #0F766E 100%);
+    border: 1px solid rgba(29, 78, 216, 0.65);
+    color: #FFFFFF;
+    font-weight: 600;
+    box-shadow: 0 4px 12px -4px rgba(29, 78, 216, 0.42);
+}
+
+.btn-aplika-primary:hover,
+.btn-aplika-primary:focus {
+    background: linear-gradient(135deg, #1E40AF 0%, #115E59 100%);
+    border-color: #1E40AF;
+    color: #FFFFFF;
+    box-shadow: 0 6px 16px -4px rgba(29, 78, 216, 0.52);
+}
+
+.btn-aplika-secondary {
+    background-color: var(--aplika-surface);
+    border: 1px solid var(--aplika-border-strong);
+    color: var(--aplika-text);
+    font-weight: 500;
+    box-shadow: 0 1px 2px rgba(11, 31, 58, 0.04);
+}
+
+.btn-aplika-secondary:hover {
+    background-color: var(--aplika-surface-subtle);
+    border-color: var(--aplika-border-strong);
+    color: var(--aplika-text);
+}
+
+.btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 4px 10px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--aplika-text-secondary);
+    background-color: transparent;
+    border: 1px solid transparent;
+    text-decoration: none;
+    transition: background-color 0.15s ease, color 0.15s ease;
+    cursor: pointer;
+}
+
+.btn-ghost:hover {
+    background-color: var(--aplika-neutral-bg);
+    color: var(--aplika-text);
+}
+
+.btn-ghost.text-danger:hover {
+    background-color: var(--aplika-danger-bg);
+    color: var(--aplika-danger-text);
+}
+
+.btn-ghost.text-success:hover {
+    background-color: var(--aplika-active-bg);
+    color: var(--aplika-active-text);
+}
+
+/* Tables */
+.table-aplika {
+    margin-bottom: 0;
+}
+
+.table-aplika th {
+    background-color: #F4F7FB;
+    color: #4D6078;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-bottom: 1px solid var(--aplika-border);
+    padding: 0.72rem 1.15rem;
+    white-space: nowrap;
+}
+
+.table-aplika td {
+    padding: 0.85rem 1.15rem;
+    font-size: 13.5px;
+    color: var(--aplika-text);
+    vertical-align: middle;
+    border-bottom: 1px solid #E5ECF4;
+}
+
+.table-aplika tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.table-aplika tbody tr:hover {
+    background-color: #F2F7FD;
+}
+
+.col-w-identity {
+    width: 34%;
+}
+
+.col-w-score {
+    width: 90px;
+}
+
+.col-w-score-final {
+    width: 96px;
+}
+
+.col-w-status {
+    min-width: 160px;
+}
+
+.col-w-note {
+    min-width: 190px;
+}
+
+/* Forms & Detail Alignment */
+.aplika-form-container {
+    max-width: 820px;
+}
+
+.aplika-action-row:has(+ .aplika-form-container) {
+    max-width: 820px;
+}
+
+.detail-avatar {
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #2563EB 0%, #0D9488 100%);
+    color: #fff;
+    font-weight: 700;
+    font-size: 1.15rem;
+    letter-spacing: 0.02em;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    overflow: hidden;
+    box-shadow: 0 8px 20px rgba(37, 99, 235, 0.22);
+}
+
+.detail-avatar-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.table-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.14) 0%, rgba(13, 148, 136, 0.14) 100%);
+    color: #1D4ED8;
+    font-size: 12px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    overflow: hidden;
+}
+
+.photo-thumb-3x4 {
+    width: 72px;
+    height: 96px;
+    border-radius: 10px;
+    object-fit: cover;
+    border: 1px solid var(--aplika-border);
+    background-color: #F8FAFC;
+    flex-shrink: 0;
+}
+
+.detail-kv-label {
+    font-size: 12px;
+    color: var(--aplika-muted);
+    margin-bottom: 0.25rem;
+}
+
+.detail-kv-value {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--aplika-text);
+    line-height: 1.45;
+}
+
+.aplika-public-container {
+    max-width: 720px;
+}
+
+.aplika-receipt-container {
+    max-width: 640px;
+}
+
+.filter-select-auto {
+    width: auto;
+    min-width: 140px;
+}
+
+.form-label {
+    font-weight: 500;
+    font-size: 13px;
+    color: var(--aplika-text);
+    margin-bottom: 0.35rem;
+}
+
+.form-control,
+.form-select {
+    font-size: 13.5px;
+    border-radius: 8px;
+    border-color: var(--aplika-border-strong);
+    color: var(--aplika-text);
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--aplika-primary);
+    box-shadow: 0 0 0 3px var(--aplika-primary-ring);
+}
+
+.chart-wrap-sm {
+    height: 230px;
+    position: relative;
+}
+
+.chart-wrap-md {
+    height: 255px;
+    position: relative;
+}
+
+/* Letterhead Preview */
+.letterhead-preview {
+    border-bottom: 2px solid var(--aplika-sidebar);
+    padding-bottom: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.letterhead-logo {
+    height: 58px;
+    width: auto;
+    object-fit: contain;
+}
+
+.letterhead-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--aplika-sidebar);
+    line-height: 1.25;
+}
+
+.letter-body {
+    white-space: pre-line;
+    line-height: 1.75;
+    max-width: 72ch;
+}
+
+.letter-sign-space {
+    height: 64px;
+}
+
+/* Official Letter Paper Preview (A4 / F4 realistic desk sheet) */
+.letter-desk {
+    background: #DCE3EC;
+    border-radius: 14px;
+    padding: 1.5rem 1rem;
+    border: 1px solid #CBD5E1;
+    overflow-x: auto;
+}
+
+.letter-paper-preview {
+    width: 210mm;
+    min-height: 297mm;
+    margin: 0 auto;
+    background: #FFFFFF;
+    color: #000000;
+    font-family: 'Times New Roman', 'Liberation Serif', 'DejaVu Serif', Georgia, serif;
+    font-size: 11.5pt;
+    line-height: 1.48;
+    padding: 16mm 20mm 18mm 25mm;
+    box-shadow: 0 18px 42px -12px rgba(15, 23, 42, 0.35), 0 2px 8px rgba(15, 23, 42, 0.1);
+    border: 1px solid #CBD5E1;
+}
+
+.letter-paper-preview.is-f4 {
+    width: 215mm;
+    min-height: 330mm;
+}
+
+.letter-paper-preview .kop-wrap {
+    border-bottom: 3px solid #000000;
+    padding-bottom: 2px;
+    margin-bottom: 16px;
+}
+
+.letter-paper-preview .kop-inner {
+    border-bottom: 1px solid #000000;
+    padding-bottom: 8px;
+}
+
+.letter-paper-preview .cert-heading {
+    text-align: center;
+    margin: 14px 0 18px;
+}
+
+.letter-paper-preview .cert-title {
+    font-size: 13.5pt;
+    font-weight: bold;
+    text-transform: uppercase;
+    text-decoration: underline;
+    letter-spacing: 0.4px;
+    margin: 0 0 2px;
+}
+
+.letter-paper-preview .cert-number {
+    font-size: 11pt;
+    margin: 0;
+}
+
+.letter-paper-preview .letter-bio-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 6px 0 14px 20px;
+}
+
+.letter-paper-preview .letter-bio-table td {
+    padding: 2px 0;
+    vertical-align: top;
+    font-size: 11pt;
+    line-height: 1.4;
+}
+
+.letter-paper-preview .letter-bio-table td.bio-lbl {
+    width: 155px;
+}
+
+.letter-paper-preview .letter-bio-table td.bio-sep {
+    width: 14px;
+    text-align: center;
+}
+
+.letter-paper-preview .letter-para {
+    text-align: justify;
+    margin: 0 0 11px;
+}
+
+.letter-paper-preview .letter-para-indent {
+    text-indent: 1cm;
+}
+
+.letter-paper-preview .letter-official-meta {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 18px;
+    font-size: 11pt;
+}
+
+.letter-paper-preview .letter-official-meta td {
+    vertical-align: top;
+    padding: 1.5px 0;
+}
+
+.letter-paper-preview .photo-box-3x4 {
+    width: 30mm;
+    height: 40mm;
+    border: 1px dashed #334155;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: 8.5pt;
+    color: #475569;
+    padding: 4px;
+}
+
+.letter-paper-preview .sig-overlay-wrap {
+    position: relative;
+    height: 76px;
+    width: 185px;
+    margin: 2px auto 0;
+}
+
+.letter-paper-preview .sig-stamp-img {
+    position: absolute;
+    left: 2px;
+    top: 2px;
+    width: 72px;
+    height: 72px;
+    object-fit: contain;
+    opacity: 0.85;
+}
+
+.letter-paper-preview .sig-hand-img {
+    position: absolute;
+    left: 50%;
+    top: 8px;
+    transform: translateX(-50%);
+    max-width: 145px;
+    max-height: 62px;
+    object-fit: contain;
+}
+
+.letter-paper-preview .sig-name {
+    font-weight: bold;
+    text-decoration: underline;
+}
+
+.letter-paper-preview .qr-verify-box {
+    display: inline-block;
+    text-align: center;
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    font-size: 7pt;
+    color: #334155;
+}
+
+.letter-paper-preview .qr-verify-box img {
+    width: 68px;
+    height: 68px;
+    display: block;
+    margin: 0 auto 2px;
+    border: 1px solid #CBD5E1;
+    padding: 2px;
+    background: #FFFFFF;
+}
+
+@media (max-width: 991.98px) {
+    .letter-desk {
+        padding: 0.75rem;
+    }
+
+    .letter-paper-preview {
+        width: 100%;
+        min-height: auto;
+        padding: 1.25rem;
+        font-size: 10.5pt;
+    }
+
+    .letter-paper-preview.is-f4 {
+        width: 100%;
+        min-height: auto;
+    }
+}
+
+/* Public Logo / Code Display */
+.school-logo-header {
+    height: 44px;
+    width: auto;
+    object-fit: contain;
+}
+
+.school-logo-thumb {
+    max-height: 76px;
+    max-width: 100%;
+    object-fit: contain;
+}
+
+.receipt-code-value {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--aplika-sidebar);
+    letter-spacing: 0.02em;
+}
+
+/* Auth Screen */
+.auth-screen {
+    min-height: 100vh;
+    background:
+        radial-gradient(circle at 18% 20%, rgba(29, 78, 216, 0.35), transparent 42%),
+        radial-gradient(circle at 82% 85%, rgba(13, 148, 136, 0.32), transparent 42%),
+        linear-gradient(135deg, #0B1F3A 0%, #0F2B4D 60%, #0B313E 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+}
+
+.auth-card {
+    width: 100%;
+    max-width: 400px;
+    background: var(--aplika-surface);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 14px;
+    box-shadow: 0 20px 44px rgba(2, 6, 23, 0.28);
+    overflow: hidden;
+}
+
+.auth-brand-name {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--aplika-sidebar);
+    letter-spacing: -0.02em;
+}
+
+/* Responsive Tablet & Mobile */
+.aplika-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(11, 31, 58, 0.48);
+    z-index: 1030;
+}
+
+@media (max-width: 991.98px) {
+    .aplika-sidebar {
+        transform: translateX(-100%);
+    }
+
+    .aplika-sidebar.show {
+        transform: translateX(0);
+    }
+
+    .aplika-backdrop.show {
+        display: block;
+    }
+
+    .aplika-main {
+        margin-left: 0;
+    }
+
+    .aplika-topbar {
+        padding-left: 1rem;
+        padding-right: 1rem;
+    }
+
+    .aplika-content {
+        padding: 1.15rem 1rem 2rem;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .kpi-value {
+        font-size: 23px;
+    }
+
+    .kpi-value-currency {
+        font-size: 18px;
+    }
+
+    .aplika-list-divider > .aplika-list-row {
+        padding: 0.9rem 1rem;
+    }
+
+    .aplika-mobile-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.35rem;
+    }
+
+    .aplika-mobile-actions .btn-ghost {
+        padding: 6px 10px;
+        font-size: 12.5px;
+    }
+
+    .filter-select-auto {
+        width: 100%;
+    }
+
+    .aplika-segmented {
+        display: flex;
+        width: 100%;
+        overflow-x: auto;
+        flex-wrap: nowrap;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    /* CSS Table-to-Cards for form-input tables (preserves single POST DOM inputs) */
+    .table-responsive-cards thead {
+        display: none;
+    }
+
+    .table-responsive-cards tbody,
+    .table-responsive-cards tr,
+    .table-responsive-cards td {
+        display: block;
+        width: 100%;
+    }
+
+    .table-responsive-cards tbody tr {
+        padding: 0.95rem 1rem;
+        border-bottom: 1px solid var(--aplika-border);
+    }
+
+    .table-responsive-cards tbody tr:last-child {
+        border-bottom: none;
+    }
+
+    .table-responsive-cards td {
+        padding: 0.3rem 0 !important;
+        border-bottom: none !important;
+        min-width: 0 !important;
+    }
+
+    .table-responsive-cards td[data-label] {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+    }
+
+    .table-responsive-cards td[data-label]::before {
+        content: attr(data-label);
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--aplika-text-muted);
+        flex-shrink: 0;
+        min-width: 92px;
+    }
+
+    .table-responsive-cards td[data-label] .form-control,
+    .table-responsive-cards td[data-label] .form-select {
+        max-width: 100%;
+    }
+
+    .table-responsive-cards td.card-cell-title {
+        padding-bottom: 0.45rem !important;
+        border-bottom: 1px solid var(--aplika-border) !important;
+        margin-bottom: 0.4rem;
+    }
+
+    /* DataTables mobile polish */
+    .dt-container > .row:first-child {
+        gap: 0.5rem;
+        padding: 0.85rem 1rem 0.5rem;
+    }
+
+    .dt-container .dt-search input {
+        width: 100%;
+        margin-left: 0 !important;
+        margin-top: 0.25rem;
+    }
+
+    .dt-container > .row:last-child {
+        gap: 0.5rem;
+        text-align: center;
+        justify-content: center;
+    }
+
+    .dt-container .dt-paging .pagination {
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+}
+
+/* Clean Print Output */
+@media print {
+    .aplika-sidebar,
+    .aplika-topbar,
+    .aplika-backdrop,
+    .student-bottom-nav,
+    .no-print {
+        display: none !important;
+    }
+
+    .aplika-main {
+        margin-left: 0 !important;
+    }
+
+    .aplika-content {
+        padding: 0 !important;
+        max-width: none !important;
+    }
+
+    body {
+        background-color: #FFFFFF !important;
+    }
+
+    .card-aplika {
+        border: none !important;
+        box-shadow: none !important;
+    }
+}
+
+/* DataTables & Select2 Alignment with Aplika Tokens */
+.dt-container .dt-search input,
+.dt-container .dt-length select {
+    font-size: 13px;
+    border-radius: 8px;
+    border-color: var(--aplika-border-strong);
+}
+
+.dt-container .dt-info,
+.dt-container .dt-length label,
+.dt-container .dt-search label {
+    font-size: 12.5px;
+    color: var(--aplika-text-muted);
+}
+
+.dt-container .dt-paging .page-link {
+    font-size: 12.5px;
+    color: var(--aplika-text-secondary);
+    border-color: var(--aplika-border);
+    border-radius: 6px;
+    margin: 0 2px;
+}
+
+.dt-container .dt-paging .page-item.active .page-link {
+    background-color: var(--aplika-primary);
+    border-color: var(--aplika-primary);
+    color: #FFFFFF;
+}
+
+.dt-container > .row:first-child {
+    padding: 0.85rem 1.15rem 0.35rem;
+    margin: 0;
+}
+
+.dt-container > .row:last-child {
+    padding: 0.75rem 1.15rem 0.9rem;
+    margin: 0;
+    border-top: 1px solid var(--aplika-border);
+}
+
+.select2-container--bootstrap-5 .select2-selection {
+    font-size: 13.5px;
+    border-radius: 8px;
+    border-color: var(--aplika-border-strong);
+    min-height: 36px;
+    padding-top: 0.25rem;
+    padding-bottom: 0.25rem;
+}
+
+.select2-container--bootstrap-5.select2-container--focus .select2-selection,
+.select2-container--bootstrap-5.select2-container--open .select2-selection {
+    border-color: var(--aplika-primary);
+    box-shadow: 0 0 0 3px var(--aplika-primary-ring);
+}
+
+.select2-container--bootstrap-5 .select2-dropdown {
+    border-color: var(--aplika-border);
+    border-radius: 10px;
+    font-size: 13.5px;
+    box-shadow: var(--aplika-shadow-md);
+}
+
+.select2-container--bootstrap-5 .select2-results__option--selected,
+.select2-container--bootstrap-5 .select2-results__option--highlighted[aria-selected] {
+    background-color: var(--aplika-primary);
+    color: #FFFFFF;
+}
+
+/* ERP Schedule Grid */
+.schedule-day-card {
+    border: 1px solid var(--aplika-border);
+    border-radius: 12px;
+    background: var(--aplika-surface);
+    height: 100%;
+    overflow: hidden;
+    box-shadow: var(--aplika-shadow-sm);
+}
+
+.schedule-day-header {
+    padding: 0.7rem 1rem;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.045em;
+    color: var(--aplika-accent);
+    background: var(--aplika-accent-tint);
+    border-bottom: 1px solid rgba(15, 118, 110, 0.14);
+}
+
+.schedule-slot {
+    padding: 0.8rem 1rem;
+    border-bottom: 1px solid var(--aplika-border);
+}
+
+.schedule-slot:last-child {
+    border-bottom: none;
+}
+
+.schedule-time {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--aplika-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Student Portal Mobile Bottom Navigation */
+.student-bottom-nav {
+    display: none;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 62px;
+    background: var(--aplika-surface);
+    border-top: 1px solid var(--aplika-border);
+    z-index: 1025;
+    justify-content: space-around;
+    align-items: center;
+    padding: 0 0.25rem env(safe-area-inset-bottom, 0);
+}
+
+.student-bottom-nav a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--aplika-text-muted);
+    text-decoration: none;
+    padding: 0.35rem 0.5rem;
+    border-radius: 8px;
+    min-width: 56px;
+}
+
+.student-bottom-nav a i {
+    font-size: 18px;
+    line-height: 1;
+}
+
+.student-bottom-nav a.active {
+    color: var(--aplika-primary);
+    font-weight: 600;
+}
+
+@media (max-width: 991.98px) {
+    .student-bottom-nav {
+        display: flex;
+    }
+
+    body.is-student-portal .aplika-content {
+        padding-bottom: 5.5rem;
+    }
+}
+
+/* Clean Opportunity Card (no decorative gradients) */
+.opportunity-card {
+    border: 1px solid var(--aplika-border);
+    border-radius: 12px;
+    background: var(--aplika-surface);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    box-shadow: var(--aplika-shadow-sm);
+}
+
+.opportunity-poster {
+    width: 100%;
+    height: 152px;
+    object-fit: cover;
+    background: var(--aplika-neutral-bg);
+    border-bottom: 1px solid var(--aplika-border);
+}
+
+.opportunity-poster-placeholder {
+    width: 100%;
+    height: 96px;
+    background-color: var(--aplika-accent-tint);
+    border-bottom: 1px solid rgba(15, 118, 110, 0.14);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--aplika-accent);
+    font-size: 24px;
+}
+
+.opportunity-poster-placeholder.is-competition {
+    background-color: var(--aplika-primary-tint);
+    border-bottom-color: rgba(29, 78, 216, 0.14);
+    color: var(--aplika-primary);
+}

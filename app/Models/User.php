@@ -1,0 +1,80 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\UserRole;
+use App\Models\Concerns\BelongsToSchool;
+use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+
+class User extends Authenticatable
+{
+    /** @use HasFactory<UserFactory> */
+    use BelongsToSchool, HasFactory, Notifiable;
+
+    protected $fillable = [
+        'school_id',
+        'name',
+        'email',
+        'password',
+        'role',
+        'is_active',
+    ];
+
+    protected $hidden = [
+        'password',
+        'remember_token',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'email_verified_at' => 'datetime',
+            'password' => 'hashed',
+            'role' => UserRole::class,
+            'is_active' => 'boolean',
+        ];
+    }
+
+    public function isSuperAdmin(): bool
+    {
+        return $this->role === UserRole::SuperAdmin;
+    }
+
+    public function isSchoolAdmin(): bool
+    {
+        return $this->role === UserRole::SchoolAdmin;
+    }
+
+    public function isStudent(): bool
+    {
+        return $this->role === UserRole::Student;
+    }
+
+    public function student(): HasOne
+    {
+        return $this->hasOne(Student::class);
+    }
+
+    public function teacher(): HasOne
+    {
+        return $this->hasOne(Teacher::class);
+    }
+
+    public function hasRole(UserRole|string ...$roles): bool
+    {
+        $current = $this->role instanceof UserRole ? $this->role->value : (string) $this->role;
+
+        foreach ($roles as $role) {
+            $expected = $role instanceof UserRole ? $role->value : $role;
+            if ($current === $expected) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}

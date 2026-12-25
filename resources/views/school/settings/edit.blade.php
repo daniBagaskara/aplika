@@ -1,0 +1,241 @@
+@extends('layouts.app')
+
+@section('title', 'Profil sekolah')
+
+@section('content')
+<div class="aplika-action-row">
+    <div class="aplika-page-subtitle">Identitas resmi, kop surat, TTD &amp; stempel digital, serta pengaturan PPDB.</div>
+    <a href="{{ route('ppdb.public.form', $school->ppdb_token) }}" target="_blank" class="btn btn-aplika-secondary">
+        <i class="bi bi-box-arrow-up-right me-1"></i> Formulir PPDB publik
+    </a>
+</div>
+
+<div class="aplika-form-container">
+    <div class="card card-aplika">
+        <div class="card-body p-4">
+            <form method="POST" action="{{ route('school.settings.update') }}" enctype="multipart/form-data">
+                @csrf
+                @method('PUT')
+
+                <div class="border-bottom pb-4 mb-4">
+                    <h2 class="aplika-section-title mb-3">Identitas &amp; tahun ajaran</h2>
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label class="form-label">Nama sekolah <span class="text-danger">*</span></label>
+                            <input type="text" name="name" value="{{ old('name', $school->name) }}" class="form-control" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">NPSN / kode <span class="text-danger">*</span></label>
+                            <input type="text" name="npsn_or_code" value="{{ old('npsn_or_code', $school->npsn_or_code) }}" class="form-control tabular-nums" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Akreditasi</label>
+                            <input type="text" name="accreditation" value="{{ old('accreditation', $school->accreditation) }}" class="form-control" placeholder="Mis. A (Unggul)">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">NSS</label>
+                            <input type="text" name="nss" value="{{ old('nss', $school->nss) }}" class="form-control tabular-nums" placeholder="Opsional">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Tahun ajaran aktif <span class="text-danger">*</span></label>
+                            <input type="text" name="active_academic_year" value="{{ old('active_academic_year', $school->active_academic_year) }}" class="form-control tabular-nums" placeholder="2026/2027" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Email resmi</label>
+                            <input type="email" name="email" value="{{ old('email', $school->email) }}" class="form-control">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Telepon / WhatsApp</label>
+                            <input type="text" name="phone" value="{{ old('phone', $school->phone) }}" class="form-control tabular-nums">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Website</label>
+                            <input type="text" name="website" value="{{ old('website', $school->website) }}" class="form-control" placeholder="www.sekolah.sch.id">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Kota penetapan surat</label>
+                            <input type="text" name="city" value="{{ old('city', $school->city) }}" class="form-control" placeholder="Mis. Bandung">
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label">Alamat lengkap</label>
+                            <input type="text" name="address" value="{{ old('address', $school->address) }}" class="form-control">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="border-bottom pb-4 mb-4">
+                    <h2 class="aplika-section-title mb-3">Kop surat resmi &amp; logo</h2>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Nama Yayasan / Pemda &amp; Dinas (baris 1 kop)</label>
+                            <input type="text" name="parent_institution" value="{{ old('parent_institution', $school->parent_institution) }}" class="form-control" placeholder="YAYASAN PENDIDIKAN ...">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Judul kop cadangan</label>
+                            <input type="text" name="letterhead_title" value="{{ old('letterhead_title', $school->letterhead_title) }}" class="form-control" placeholder="Opsional">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Baris alamat kop surat</label>
+                            <input type="text" name="letterhead_subtitle" value="{{ old('letterhead_subtitle', $school->letterhead_subtitle ?? $school->address) }}" class="form-control" placeholder="Jl. Pendidikan No. 10, Kec. ..., Kota ...">
+                        </div>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Logo utama (kiri kop)</label>
+                            @if($school->logoUrl())
+                                <div class="mb-2 info-callout info-callout-neutral text-center py-2">
+                                    <img src="{{ $school->logoUrl() }}" alt="Logo Kiri" class="school-logo-thumb">
+                                </div>
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" name="remove_logo" id="remove_logo" value="1">
+                                    <label class="form-check-label text-meta text-aplika-danger" for="remove_logo">Hapus logo kiri</label>
+                                </div>
+                            @endif
+                            <input type="file" name="logo" class="form-control form-control-sm" accept="image/png,image/jpeg,image/webp">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Logo kedua (kanan kop, opsional)</label>
+                            @if($school->secondaryLogoUrl())
+                                <div class="mb-2 info-callout info-callout-neutral text-center py-2">
+                                    <img src="{{ $school->secondaryLogoUrl() }}" alt="Logo Kanan" class="school-logo-thumb">
+                                </div>
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" name="remove_logo_secondary" id="remove_logo_secondary" value="1">
+                                    <label class="form-check-label text-meta text-aplika-danger" for="remove_logo_secondary">Hapus logo kanan</label>
+                                </div>
+                            @endif
+                            <input type="file" name="logo_secondary" class="form-control form-control-sm" accept="image/png,image/jpeg,image/webp">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="border-bottom pb-4 mb-4">
+                    <h2 class="aplika-section-title mb-3">TTD &amp; stempel digital</h2>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Tanda tangan Kepsek (PNG transparan disarankan)</label>
+                            @if($school->signatureUrl())
+                                <div class="mb-2 info-callout info-callout-neutral text-center py-2">
+                                    <img src="{{ $school->signatureUrl() }}" alt="TTD Kepsek" class="school-logo-thumb">
+                                </div>
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" name="remove_signature" id="remove_signature" value="1">
+                                    <label class="form-check-label text-meta text-aplika-danger" for="remove_signature">Hapus tanda tangan</label>
+                                </div>
+                            @endif
+                            <input type="file" name="signature" class="form-control form-control-sm" accept="image/png,image/jpeg,image/webp">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Stempel sekolah (PNG transparan disarankan)</label>
+                            @if($school->stampUrl())
+                                <div class="mb-2 info-callout info-callout-neutral text-center py-2">
+                                    <img src="{{ $school->stampUrl() }}" alt="Stempel Sekolah" class="school-logo-thumb">
+                                </div>
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" name="remove_stamp" id="remove_stamp" value="1">
+                                    <label class="form-check-label text-meta text-aplika-danger" for="remove_stamp">Hapus stempel</label>
+                                </div>
+                            @endif
+                            <input type="file" name="stamp" class="form-control form-control-sm" accept="image/png,image/jpeg,image/webp">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="border-bottom pb-4 mb-4">
+                    <h2 class="aplika-section-title mb-3">PPDB &amp; ujian</h2>
+                    <div class="row g-3 align-items-center">
+                        <div class="col-md-6">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="ppdb_open" id="ppdb_open" value="1" @checked(old('ppdb_open', $school->ppdb_open))>
+                                <label class="form-check-label fw-medium" for="ppdb_open">Buka formulir PPDB publik</label>
+                            </div>
+                            <div class="form-text text-break">Link acak aman: <code>{{ route('ppdb.public.form', $school->ppdb_token) }}</code></div>
+                            <button type="submit" form="regenerate-ppdb-token-form" class="btn btn-sm btn-aplika-secondary mt-2" onclick="return confirm('Buat ulang link PPDB publik? Tautan lama tidak akan bisa diakses lagi.');">
+                                <i class="bi bi-arrow-repeat me-1"></i> Buat ulang link
+                            </button>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Label gelombang aktif <span class="text-danger">*</span></label>
+                            <input type="text" name="ppdb_wave_label" value="{{ old('ppdb_wave_label', $school->ppdb_wave_label) }}" class="form-control" required>
+                        </div>
+                        <div class="col-12 mt-2">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="require_paid_for_exam_card" id="require_paid_for_exam_card" value="1" @checked(old('require_paid_for_exam_card', $school->require_paid_for_exam_card))>
+                                <label class="form-check-label fw-medium" for="require_paid_for_exam_card">
+                                    Wajib bebas tunggakan SPP untuk unduh kartu ujian
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="border-bottom pb-4 mb-4">
+                    <h2 class="aplika-section-title mb-1">Rekening bank pembayaran SPP</h2>
+                    <div class="text-meta mb-3">Tampil otomatis di PDF Invoice SPP siswa saat tagihan belum lunas (opsional).</div>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label">Nama bank</label>
+                            <input type="text" name="bank_name" value="{{ old('bank_name', $school->bank_name) }}" class="form-control" placeholder="BCA / BRI / BSI / Mandiri">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Nomor rekening</label>
+                            <input type="text" name="bank_account_number" value="{{ old('bank_account_number', $school->bank_account_number) }}" class="form-control tabular-nums" placeholder="1234567890">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Atas nama</label>
+                            <input type="text" name="bank_account_holder" value="{{ old('bank_account_holder', $school->bank_account_holder) }}" class="form-control" placeholder="Yayasan / Sekolah">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Instruksi pembayaran</label>
+                            <textarea name="payment_instructions" rows="2" class="form-control" placeholder="Contoh: Cantumkan nama siswa dan NIS pada berita transfer, lalu kirim bukti ke WhatsApp Bendahara.">{{ old('payment_instructions', $school->payment_instructions) }}</textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h2 class="aplika-section-title">Penomoran surat &amp; penandatangan</h2>
+                        @unless($canLetterAdvanced)
+                            <span class="plan-tag">Paket Pro</span>
+                        @endunless
+                    </div>
+
+                    @if($canLetterAdvanced)
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Format nomor otomatis <span class="text-danger">*</span></label>
+                                <input type="text" name="letter_number_format" value="{{ old('letter_number_format', $school->letter_number_format) }}" class="form-control tabular-nums" required>
+                                <div class="form-text">Variabel: <code>{seq}</code>, <code>{month_roman}</code>, <code>{month}</code>, <code>{year}</code>.</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Jabatan penandatangan <span class="text-danger">*</span></label>
+                                <input type="text" name="signatory_title" value="{{ old('signatory_title', $school->signatory_title) }}" class="form-control" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Nama penandatangan &amp; gelar</label>
+                                <input type="text" name="signatory_name" value="{{ old('signatory_name', $school->signatory_name) }}" class="form-control">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">NIP / NUPTK</label>
+                                <input type="text" name="signatory_nip" value="{{ old('signatory_nip', $school->signatory_nip) }}" class="form-control tabular-nums">
+                            </div>
+                        </div>
+                    @else
+                        <div class="info-callout info-callout-neutral">
+                            Paket Basic memakai format <code>{seq}/SK/{month_roman}/{year}</code> dan jabatan Kepala Sekolah.
+                        </div>
+                    @endif
+                </div>
+
+                <div class="d-flex justify-content-end gap-2">
+                    <button type="submit" class="btn btn-aplika-primary">Simpan pengaturan</button>
+                </div>
+            </form>
+            <form id="regenerate-ppdb-token-form" method="POST" action="{{ route('school.settings.ppdb-token.regenerate') }}" class="d-none">
+                @csrf
+            </form>
+        </div>
+    </div>
+</div>
+@endsection
