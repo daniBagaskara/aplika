@@ -6,6 +6,13 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Portal Siswa') — Aplika</title>
     <link rel="icon" type="image/jpeg" href="{{ asset('assets/images/aplika-logo.jpg') }}">
+    <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
+    <meta name="theme-color" content="#0D9488">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Aplika">
+    <link rel="apple-touch-icon" href="{{ asset('assets/images/icon-192.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -40,6 +47,11 @@
             <li class="aplika-nav-item">
                 <a href="{{ route('student.dashboard') }}" class="aplika-nav-link {{ request()->routeIs('student.dashboard') ? 'active' : '' }}">
                     <span class="aplika-nav-label"><i class="bi bi-house"></i><span>Beranda</span></span>
+                </a>
+            </li>
+            <li class="aplika-nav-item">
+                <a href="{{ route('student.attendance') }}" class="aplika-nav-link {{ request()->routeIs('student.attendance*') ? 'active' : '' }}">
+                    <span class="aplika-nav-label"><i class="bi bi-qr-code"></i><span>Absensi &amp; Izin</span></span>
                 </a>
             </li>
             <li class="aplika-nav-item">
@@ -97,7 +109,11 @@
                 <span class="aplika-topbar-title text-truncate">@yield('title', 'Beranda')</span>
             </div>
 
-            <div class="dropdown">
+            <div class="d-flex align-items-center gap-2">
+                <button type="button" class="btn btn-sm btn-aplika-secondary d-none js-pwa-install-btn" title="Pasang Aplika di HP">
+                    <i class="bi bi-download me-1"></i><span class="d-none d-sm-inline">Pasang App</span>
+                </button>
+                <div class="dropdown">
                 <button class="btn btn-sm btn-aplika-secondary dropdown-toggle d-flex align-items-center gap-2 py-1 px-2"
                         type="button" data-bs-toggle="dropdown" aria-expanded="false">
                     <span class="aplika-user-avatar">{{ $userInitials }}</span>
@@ -114,6 +130,7 @@
                         </form>
                     </li>
                 </ul>
+                </div>
             </div>
         </header>
 
@@ -140,6 +157,9 @@
     <a href="{{ route('student.dashboard') }}" class="{{ request()->routeIs('student.dashboard') ? 'active' : '' }}">
         <i class="bi bi-house"></i><span>Beranda</span>
     </a>
+    <a href="{{ route('student.attendance') }}" class="{{ request()->routeIs('student.attendance*') ? 'active' : '' }}">
+        <i class="bi bi-qr-code"></i><span>Absensi</span>
+    </a>
     <a href="{{ route('student.schedules') }}" class="{{ request()->routeIs('student.schedules') ? 'active' : '' }}">
         <i class="bi bi-clock"></i><span>Jadwal</span>
     </a>
@@ -148,9 +168,6 @@
     </a>
     <a href="{{ route('student.exams') }}" class="{{ request()->routeIs('student.exams') ? 'active' : '' }}">
         <i class="bi bi-card-heading"></i><span>Ujian</span>
-    </a>
-    <a href="{{ route('student.opportunities') }}" class="{{ request()->routeIs('student.opportunities') ? 'active' : '' }}">
-        <i class="bi bi-trophy"></i><span>Info</span>
     </a>
 </nav>
 

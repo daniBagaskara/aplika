@@ -15,6 +15,9 @@ class School extends Model
 {
     use HasFactory;
 
+    private ?AcademicTerm $cachedActiveTerm = null;
+    private bool $activeTermLoaded = false;
+
     protected $fillable = [
         'name',
         'npsn_or_code',
@@ -45,6 +48,18 @@ class School extends Model
         'payment_instructions',
         'active_academic_year',
         'require_paid_for_exam_card',
+        'attendance_student_in',
+        'attendance_student_out',
+        'attendance_teacher_in',
+        'attendance_teacher_out',
+        'attendance_qr_ttl_seconds',
+        'student_school_days',
+        'teacher_school_days',
+        'attendance_device_lock',
+        'attendance_geofence_enabled',
+        'attendance_latitude',
+        'attendance_longitude',
+        'attendance_radius_meters',
         'plan_id',
         'status',
         'trial_ends_at',
@@ -57,6 +72,14 @@ class School extends Model
             'status' => SchoolStatus::class,
             'ppdb_open' => 'boolean',
             'require_paid_for_exam_card' => 'boolean',
+            'attendance_qr_ttl_seconds' => 'integer',
+            'student_school_days' => 'array',
+            'teacher_school_days' => 'array',
+            'attendance_device_lock' => 'boolean',
+            'attendance_geofence_enabled' => 'boolean',
+            'attendance_latitude' => 'float',
+            'attendance_longitude' => 'float',
+            'attendance_radius_meters' => 'integer',
             'trial_ends_at' => 'datetime',
             'subscription_ends_at' => 'datetime',
         ];
@@ -164,6 +187,90 @@ class School extends Model
         return $this->hasMany(Attendance::class);
     }
 
+    public function holidays(): HasMany
+    {
+        return $this->hasMany(SchoolHoliday::class);
+    }
+
+    public function leaveRequests(): HasMany
+    {
+        return $this->hasMany(LeaveRequest::class);
+    }
+
+    /**
+     * @return array<int, int>
+     */
+    public function effectiveSchoolDays(string $targetType = Attendance::TARGET_STUDENT): array
+    {
+        $raw = $targetType === Attendance::TARGET_TEACHER
+            ? $this->teacher_school_days
+            : $this->student_school_days;
+
+        if (! is_array($raw) || $raw === []) {
+            return [1, 2, 3, 4, 5];
+        }
+
+        $days = array_values(array_unique(array_filter(
+            array_map('intval', $raw),
+            fn (int $d) => $d >= 1 && $d <= 7
+        )));
+
+        return $days !== [] ? $days : [1, 2, 3, 4, 5];
+    }
+
+    public function attendanceInCutoff(string $targetType = Attendance::TARGET_STUDENT): string
+    {
+        $val = $targetType === Attendance::TARGET_TEACHER
+            ? ($this->attendance_teacher_in ?: '07:00:00')
+            : ($this->attendance_student_in ?: '07:15:00');
+
+        return substr((string) $val, 0, 5);
+    }
+
+    public function attendanceOutTime(string $targetType = Attendance::TARGET_STUDENT): string
+    {
+        $val = $targetType === Attendance::TARGET_TEACHER
+            ? ($this->attendance_teacher_out ?: '15:00:00')
+            : ($this->attendance_student_out ?: '14:00:00');
+
+        return substr((string) $val, 0, 5);
+    }
+
+    public function attendanceQrTtl(): int
+    {
+        $ttl = (int) ($this->attendance_qr_ttl_seconds ?: 30);
+
+        return max(15, min(300, $ttl));
+    }
+
+    public function hasGeofenceConfigured(): bool
+    {
+        return (bool) $this->attendance_geofence_enabled
+            && $this->attendance_latitude !== null
+            && $this->attendance_longitude !== null;
+    }
+
+    public function attendanceRadiusMeters(): int
+    {
+        $r = (int) ($this->attendance_radius_meters ?: 150);
+
+        return max(30, min(5000, $r));
+    }
+
+    /**
+     * Computes Haversine distance in meters between the school's GPS coordinates and a given point.
+     */
+    public function distanceMetersFrom(float $lat, float $lng): float
+    {
+        $earthRadius = 6371000.0;
+        $dLat = deg2rad($lat - (float) $this->attendance_latitude);
+        $dLng = deg2rad($lng - (float) $this->attendance_longitude);
+        $a = sin($dLat / 2) ** 2
+            + cos(deg2rad((float) $this->attendance_latitude)) * cos(deg2rad($lat)) * (sin($dLng / 2) ** 2);
+
+        return 2 * $earthRadius * asin(min(1.0, sqrt($a)));
+    }
+
     public function assets(): HasMany
     {
         return $this->hasMany(Asset::class);
@@ -231,8 +338,13 @@ class School extends Model
 
     public function activeTerm(): ?AcademicTerm
     {
-        return $this->academicTerms()->where('is_active', true)->first()
-            ?? $this->academicTerms()->latest('id')->first();
+        if (! $this->activeTermLoaded) {
+            $this->cachedActiveTerm = $this->academicTerms()->where('is_active', true)->first()
+                ?? $this->academicTerms()->latest('id')->first();
+            $this->activeTermLoaded = true;
+        }
+
+        return $this->cachedActiveTerm;
     }
 
     public function logoUrl(): ?string

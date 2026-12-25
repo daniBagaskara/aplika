@@ -8,13 +8,19 @@ use App\Models\Attendance;
 use App\Models\SchoolUnit;
 use App\Models\Student;
 use App\Models\Teacher;
+use App\Services\AcademicCalendarService;
+use App\Services\AttendanceQrService;
 use App\Services\AttendanceService;
+use App\Services\ProfilePhotoService;
 use DomainException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AttendanceController extends Controller
 {
@@ -39,7 +45,7 @@ class AttendanceController extends Controller
 
             $existingMap = Attendance::query()
                 ->where('target_type', Attendance::TARGET_STUDENT)
-                ->whereDate('attendance_date', $selectedDate)
+                ->where('attendance_date', $selectedDate)
                 ->whereIn('student_id', $students->pluck('id'))
                 ->get()
                 ->keyBy('student_id');
@@ -105,12 +111,12 @@ class AttendanceController extends Controller
 
         $existingMap = Attendance::query()
             ->where('target_type', Attendance::TARGET_TEACHER)
-            ->whereDate('attendance_date', $selectedDate)
+            ->where('attendance_date', $selectedDate)
             ->whereIn('teacher_id', $teachers->pluck('id'))
             ->get()
             ->keyBy('teacher_id');
 
-        $statusOptions = Attendance::statusOptions();
+        $statusOptions = Attendance::statusOptions(true);
 
         return view('school.attendance.teachers', compact(
             'school',
@@ -198,5 +204,150 @@ class AttendanceController extends Controller
         $analytics = $attendanceService->analytics($school, $year, $month, $unitId);
 
         return view('school.attendance.analytics', compact('school', 'year', 'month', 'unitId', 'units', 'analytics'));
+    }
+
+    public function scanner(Request $request, AcademicCalendarService $calendarService): View
+    {
+        Gate::authorize('viewAny', Attendance::class);
+
+        $school = $request->user()->school->load('plan');
+        $canTeacherAndRecap = $school->hasFeature('attendance_teacher_recap');
+        $holidayStatus = $calendarService->dayStatus($school, now(), Attendance::TARGET_STUDENT);
+
+        $recentScans = Attendance::query()
+            ->with(['student', 'teacher', 'academicClass'])
+            ->where('attendance_date', now()->toDateString())
+            ->whereIn('check_in_method', [Attendance::METHOD_QR_CAMERA, Attendance::METHOD_QR_SCANNER])
+            ->when(! $request->user()->hasRole('school_admin', 'principal'), fn ($q) => $q->where('target_type', Attendance::TARGET_STUDENT))
+            ->latest('updated_at')
+            ->limit(25)
+            ->get();
+
+        return view('school.attendance.scanner', compact(
+            'school',
+            'canTeacherAndRecap',
+            'holidayStatus',
+            'recentScans'
+        ));
+    }
+
+    public function scan(Request $request, AttendanceQrService $qrService): JsonResponse
+    {
+        Gate::authorize('create', Attendance::class);
+
+        $validated = $request->validate([
+            'payload' => ['required', 'string', 'max:255'],
+            'mode' => ['nullable', Rule::in(['auto', 'check_in', 'check_out'])],
+            'method' => ['nullable', Rule::in([Attendance::METHOD_QR_CAMERA, Attendance::METHOD_QR_SCANNER])],
+        ]);
+
+        try {
+            $result = $qrService->verifyAndRecordScan(
+                school: $request->user()->school,
+                scanner: $request->user(),
+                rawPayload: $validated['payload'],
+                mode: $validated['mode'] ?? 'auto',
+                method: $validated['method'] ?? Attendance::METHOD_QR_CAMERA
+            );
+        } catch (DomainException $e) {
+            return response()->json([
+                'ok' => false,
+                'message' => $e->getMessage(),
+            ], 422);
+        }
+
+        return response()->json([
+            'ok' => true,
+            ...$result,
+        ]);
+    }
+
+    public function myQr(Request $request, AttendanceQrService $qrService): JsonResponse
+    {
+        $user = $request->user();
+        $teacher = $user->teacher;
+        if ($teacher === null) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Akun Anda belum ditautkan ke data Guru & Staf. Hubungi Admin Sekolah.',
+            ], 403)->header('Cache-Control', 'no-store, no-cache, must-revalidate');
+        }
+
+        $lat = $request->filled('lat') ? (float) $request->input('lat') : null;
+        $lng = $request->filled('lng') ? (float) $request->input('lng') : null;
+
+        try {
+            $guard = $qrService->verifyIssuanceGuards($user->school, $user, $request, $lat, $lng);
+        } catch (DomainException $e) {
+            return response()->json([
+                'ok' => false,
+                'message' => $e->getMessage(),
+            ], 422)->header('Cache-Control', 'no-store, no-cache, must-revalidate');
+        }
+
+        $token = $qrService->generateToken($user->school, Attendance::TARGET_TEACHER, $teacher->id);
+
+        $response = response()->json([
+            'ok' => true,
+            'distance_meters' => $guard['distance_meters'],
+            ...$token,
+        ])->header('Cache-Control', 'no-store, no-cache, must-revalidate');
+
+        if ($guard['cookie'] !== null) {
+            $response->withCookie($guard['cookie']);
+        }
+
+        return $response;
+    }
+
+    public function myPhoto(Request $request, ProfilePhotoService $photos): StreamedResponse
+    {
+        $teacher = $request->user()->teacher;
+        abort_if($teacher === null, 404);
+
+        return $photos->response($teacher->photo_path);
+    }
+
+    public function myReport(Request $request, AcademicCalendarService $calendarService): View
+    {
+        $user = $request->user();
+        $school = $user->school->load('plan');
+        $teacher = $user->teacher;
+        abort_if($teacher === null, 403, 'Akun Anda belum ditautkan ke data Guru & Staf.');
+
+        $year = max(2020, min(2035, $request->integer('year') ?: (int) now()->year));
+        $month = max(1, min(12, $request->integer('month') ?: (int) now()->month));
+
+        $periodStart = Carbon::create($year, $month, 1)->startOfMonth();
+        $periodEnd = $periodStart->copy()->endOfMonth();
+
+        $records = Attendance::query()
+            ->where('target_type', Attendance::TARGET_TEACHER)
+            ->where('teacher_id', $teacher->id)
+            ->whereBetween('attendance_date', [$periodStart->toDateString(), $periodEnd->toDateString()])
+            ->orderByDesc('attendance_date')
+            ->get();
+
+        $summary = [
+            'present' => $records->where('status', Attendance::STATUS_PRESENT)->count(),
+            'late' => $records->where('status', Attendance::STATUS_LATE)->count(),
+            'duty' => $records->where('status', Attendance::STATUS_DUTY)->count(),
+            'sick' => $records->where('status', Attendance::STATUS_SICK)->count(),
+            'permission' => $records->where('status', Attendance::STATUS_PERMISSION)->count(),
+            'absent' => $records->where('status', Attendance::STATUS_ABSENT)->count(),
+            'total' => $records->count(),
+        ];
+
+        $effectiveDays = count($calendarService->effectiveDatesBetween($school, $periodStart, $periodEnd, Attendance::TARGET_TEACHER));
+
+        return view('school.attendance.my-report', compact(
+            'school',
+            'teacher',
+            'year',
+            'month',
+            'records',
+            'summary',
+            'effectiveDays'
+        ));
     }
 }

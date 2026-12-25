@@ -16,11 +16,51 @@
         </span>
     </div>
     <div class="d-flex flex-wrap gap-2">
-        <a href="{{ route('school.schedules.index') }}" class="btn btn-sm btn-aplika-secondary"><i class="bi bi-clock me-1"></i>Jadwal</a>
-        <a href="{{ route('school.reports.index') }}" class="btn btn-sm btn-aplika-secondary"><i class="bi bi-file-earmark-check me-1"></i>Raport</a>
+        @if(auth()->user()->isSchoolAdmin())
+            <a href="{{ route('school.setup.index') }}" class="btn btn-sm btn-aplika-secondary"><i class="bi bi-magic me-1"></i>Setup Cepat</a>
+        @endif
+        <a href="{{ route('school.attendance.scanner') }}" class="btn btn-sm btn-aplika-secondary"><i class="bi bi-qr-code-scan me-1"></i>Scanner QR</a>
         <a href="{{ route('school.students.index') }}" class="btn btn-sm btn-aplika-primary"><i class="bi bi-mortarboard me-1"></i>Siswa</a>
     </div>
 </div>
+
+@if(! empty($onboardingProgress) && ! $onboardingProgress['is_complete'])
+    <div class="card card-aplika mb-4" id="onboardingChecklistCard" data-school-id="{{ $school->id }}">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-rocket-takeoff text-aplika-primary"></i>
+                <h2 class="aplika-section-title mb-0">Langkah Cepat Persiapan Sekolah</h2>
+                <span class="plan-tag tabular-nums">{{ $onboardingProgress['completed'] }}/{{ $onboardingProgress['total'] }} ({{ $onboardingProgress['percent'] }}%)</span>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <a href="{{ route('school.setup.index') }}" class="btn btn-sm btn-aplika-primary">
+                    <i class="bi bi-magic me-1"></i> Setup 1-Klik
+                </a>
+                <button type="button" class="btn btn-sm btn-aplika-secondary" id="dismissOnboardingCard" title="Sembunyikan sementara">
+                    Sembunyikan
+                </button>
+            </div>
+        </div>
+        <div class="card-body py-3">
+            <div class="quota-progress mb-3" style="height: 6px;">
+                <div class="quota-progress-bar" style="width: {{ $onboardingProgress['percent'] }}%;"></div>
+            </div>
+            <div class="row g-2">
+                @foreach($onboardingProgress['steps'] as $step)
+                    <div class="col-md-6 col-xl-4">
+                        <a href="{{ $step['url'] }}" class="d-flex align-items-start gap-2 p-2 rounded-3 border text-decoration-none {{ $step['done'] ? 'bg-light text-muted' : 'bg-white text-dark' }}">
+                            <i class="bi {{ $step['done'] ? 'bi-check-circle-fill text-success' : 'bi-circle text-aplika-primary' }} mt-1 flex-shrink-0"></i>
+                            <div class="min-w-0">
+                                <div class="small fw-semibold {{ $step['done'] ? 'text-decoration-line-through' : '' }}">{{ $step['title'] }}</div>
+                                <div class="text-meta">{{ $step['count_label'] }}</div>
+                            </div>
+                        </a>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    </div>
+@endif
 
 <div class="row g-3 mb-4">
     <div class="col-6 col-xl-3">

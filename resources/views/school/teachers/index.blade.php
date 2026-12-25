@@ -28,6 +28,7 @@
                     <th>Nama lengkap</th>
                     <th>NIP / NUPTK</th>
                     <th>Jabatan</th>
+                    <th>Akun Login</th>
                     <th>Telepon</th>
                     <th>Status</th>
                     @if(auth()->user()->isSchoolAdmin())
@@ -56,6 +57,13 @@
                         </td>
                         <td class="tabular-nums text-nowrap">{{ $teacher->nip_or_nuptk ?? '-' }}</td>
                         <td><span class="plan-tag">{{ $teacher->position }}</span></td>
+                        <td class="text-meta">
+                            @if($teacher->user)
+                                <span class="text-success fw-medium"><i class="bi bi-check-circle me-1"></i>{{ $teacher->user->email }}</span>
+                            @else
+                                <span class="text-muted">Belum ditautkan</span>
+                            @endif
+                        </td>
                         <td class="tabular-nums text-nowrap">{{ $teacher->phone ?? '-' }}</td>
                         <td class="text-nowrap">
                             <span class="status-pill {{ $teacher->status === 'active' ? 'status-active' : 'status-neutral' }}">
@@ -65,6 +73,12 @@
                         @if(auth()->user()->isSchoolAdmin())
                             <td class="text-end text-nowrap">
                                 <a href="{{ route('school.teachers.edit', $teacher) }}" class="btn-ghost">Ubah</a>
+                                @if($teacher->user && $teacher->user->bound_device_token)
+                                    <form method="POST" action="{{ route('school.teachers.reset-device', $teacher) }}" class="d-inline">
+                                        @csrf
+                                        <button type="submit" class="btn-ghost text-warning">Reset HP</button>
+                                    </form>
+                                @endif
                                 <form method="POST" action="{{ route('school.teachers.destroy', $teacher) }}"
                                       class="d-inline"
                                       onsubmit="return confirm('Hapus data {{ $teacher->full_name }}?');">

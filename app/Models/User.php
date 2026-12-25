@@ -25,6 +25,9 @@ class User extends Authenticatable
         'is_active',
         'must_change_password',
         'password_changed_at',
+        'bound_device_token',
+        'bound_device_label',
+        'bound_device_at',
     ];
 
     protected $hidden = [
@@ -41,7 +44,17 @@ class User extends Authenticatable
             'is_active' => 'boolean',
             'must_change_password' => 'boolean',
             'password_changed_at' => 'datetime',
+            'bound_device_at' => 'datetime',
         ];
+    }
+
+    public function resetBoundDevice(): void
+    {
+        $this->update([
+            'bound_device_token' => null,
+            'bound_device_label' => null,
+            'bound_device_at' => null,
+        ]);
     }
 
     public function sendPasswordResetNotification($token): void

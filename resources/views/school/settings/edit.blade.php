@@ -171,6 +171,99 @@
                 </div>
 
                 <div class="border-bottom pb-4 mb-4">
+                    <input type="hidden" name="attendance_settings_present" value="1">
+                    <h2 class="aplika-section-title mb-1">Jam absensi, QR dinamis, hari sekolah &amp; anti-titip-absen</h2>
+                    <div class="text-meta mb-3">Mengatur batas jam terlambat, jam pulang, masa berlaku QR, hari masuk efektif, serta perlindungan anti-titip-absen.</div>
+                    @php
+                        $dayLabels = [1 => 'Sen', 2 => 'Sel', 3 => 'Rab', 4 => 'Kam', 5 => 'Jum', 6 => 'Sab', 7 => 'Min'];
+                        $selectedStudentDays = old('student_school_days', $school->effectiveSchoolDays('student'));
+                        $selectedTeacherDays = old('teacher_school_days', $school->effectiveSchoolDays('teacher'));
+                    @endphp
+                    <div class="row g-3 mb-3">
+                        <div class="col-6 col-md-3">
+                            <label class="form-label">Batas masuk siswa</label>
+                            <input type="text" name="attendance_student_in" value="{{ old('attendance_student_in', $school->attendanceInCutoff('student')) }}" class="form-control tabular-nums js-time-24h" placeholder="07:15">
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label">Jam pulang siswa</label>
+                            <input type="text" name="attendance_student_out" value="{{ old('attendance_student_out', $school->attendanceOutTime('student')) }}" class="form-control tabular-nums js-time-24h" placeholder="14:00">
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label">Batas masuk guru</label>
+                            <input type="text" name="attendance_teacher_in" value="{{ old('attendance_teacher_in', $school->attendanceInCutoff('teacher')) }}" class="form-control tabular-nums js-time-24h" placeholder="07:00">
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label">Jam pulang guru</label>
+                            <input type="text" name="attendance_teacher_out" value="{{ old('attendance_teacher_out', $school->attendanceOutTime('teacher')) }}" class="form-control tabular-nums js-time-24h" placeholder="15:00">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Masa berlaku QR dinamis (detik)</label>
+                            <input type="number" name="attendance_qr_ttl_seconds" min="15" max="300" value="{{ old('attendance_qr_ttl_seconds', $school->attendanceQrTtl()) }}" class="form-control tabular-nums">
+                            <div class="form-text">Disarankan 30 detik (one-time nonce aktif otomatis: 1× scan langsung hangus).</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label d-block">Hari masuk siswa</label>
+                            <div class="d-flex flex-wrap gap-2 pt-1">
+                                @foreach($dayLabels as $num => $lbl)
+                                    <label class="form-check form-check-inline m-0">
+                                        <input class="form-check-input" type="checkbox" name="student_school_days[]" value="{{ $num }}" @checked(in_array($num, $selectedStudentDays))>
+                                        <span class="form-check-label small">{{ $lbl }}</span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label d-block">Hari masuk guru &amp; staf</label>
+                            <div class="d-flex flex-wrap gap-2 pt-1">
+                                @foreach($dayLabels as $num => $lbl)
+                                    <label class="form-check form-check-inline m-0">
+                                        <input class="form-check-input" type="checkbox" name="teacher_school_days[]" value="{{ $num }}" @checked(in_array($num, $selectedTeacherDays))>
+                                        <span class="form-check-label small">{{ $lbl }}</span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="info-callout info-callout-neutral p-3 mt-2">
+                        <div class="fw-semibold mb-2"><i class="bi bi-shield-lock me-1"></i> Pengamanan Anti-Titip-Absen (Opsional)</div>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="attendance_device_lock" id="attendance_device_lock" value="1" @checked(old('attendance_device_lock', $school->attendance_device_lock))>
+                                    <label class="form-check-label fw-medium" for="attendance_device_lock">Kunci 1 HP per Akun (Device Binding)</label>
+                                </div>
+                                <div class="form-text">Akun siswa/guru hanya bisa membuat QR dari 1 perangkat yang terdaftar. Jika ganti HP, Admin/Wali Kelas cukup klik <em>Reset Perangkat</em>.</div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="attendance_geofence_enabled" id="attendance_geofence_enabled" value="1" @checked(old('attendance_geofence_enabled', $school->attendance_geofence_enabled))>
+                                    <label class="form-check-label fw-medium" for="attendance_geofence_enabled">Wajib Lokasi GPS di Area Sekolah (Geo-Fencing)</label>
+                                </div>
+                                <div class="form-text">QR tidak akan terbit jika HP berada di luar radius sekolah (mencegah screenshot QR dari rumah).</div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Latitude Sekolah</label>
+                                <input type="text" id="school_lat_input" name="attendance_latitude" value="{{ old('attendance_latitude', $school->attendance_latitude) }}" class="form-control form-control-sm tabular-nums" placeholder="-6.917464">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Longitude Sekolah</label>
+                                <input type="text" id="school_lng_input" name="attendance_longitude" value="{{ old('attendance_longitude', $school->attendance_longitude) }}" class="form-control form-control-sm tabular-nums" placeholder="107.619123">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Radius Area (meter)</label>
+                                <div class="input-group input-group-sm">
+                                    <input type="number" name="attendance_radius_meters" min="30" max="5000" value="{{ old('attendance_radius_meters', $school->attendanceRadiusMeters()) }}" class="form-control tabular-nums">
+                                    <button type="button" id="btn-detect-school-loc" class="btn btn-aplika-secondary" title="Isi koordinat dari lokasi saat ini">
+                                        <i class="bi bi-geo-alt"></i> Deteksi
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="border-bottom pb-4 mb-4">
                     <h2 class="aplika-section-title mb-1">Rekening bank pembayaran SPP</h2>
                     <div class="text-meta mb-3">Tampil otomatis di PDF Invoice SPP siswa saat tagihan belum lunas (opsional).</div>
                     <div class="row g-3">

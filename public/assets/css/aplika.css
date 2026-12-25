@@ -215,6 +215,47 @@ textarea:focus-visible {
     color: rgba(255, 255, 255, 0.46);
 }
 
+.aplika-nav-toggle {
+    width: 100%;
+    background: transparent;
+    border: 0;
+    padding: 1.05rem 1.25rem 0.35rem;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.56);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    transition: color 0.15s ease;
+}
+
+.aplika-nav-toggle:hover {
+    color: rgba(255, 255, 255, 0.9);
+}
+
+.aplika-nav-toggle i {
+    font-size: 11px;
+    transition: transform 0.18s ease;
+}
+
+.aplika-nav-toggle[aria-expanded="false"] i {
+    transform: rotate(-90deg);
+}
+
+.aplika-kbd {
+    background: #F1F5F9;
+    color: #475569;
+    border: 1px solid #CBD5E1;
+    border-radius: 5px;
+    padding: 1px 5px;
+    font-size: 10.5px;
+    font-family: inherit;
+    font-weight: 600;
+}
+
 .aplika-nav {
     list-style: none;
     padding: 0 0.7rem;

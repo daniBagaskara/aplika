@@ -9,6 +9,7 @@
         @if($canTeacherAndRecap && auth()->user()->hasRole('school_admin', 'principal'))
             <a href="{{ route('school.attendance.teachers') }}">Guru &amp; staf</a>
         @endif
+        <a href="{{ route('school.attendance.scanner') }}">Scanner QR</a>
         @if($canTeacherAndRecap)
             <a href="{{ route('school.attendance.recap') }}">Rekap</a>
         @endif
@@ -45,11 +46,22 @@
 <div class="card card-aplika">
     @if($classes->isEmpty())
         <div class="card-body text-center py-5">
-            <div class="text-meta-sm mb-3">Belum ada rombel dibuat.</div>
-            <a href="{{ route('school.classes.index') }}" class="btn btn-aplika-primary">Kelola rombel</a>
+            <div class="fw-semibold mb-1">Belum ada rombel / kelas dibuat</div>
+            <div class="text-meta-sm mb-3">Buat rombel dan mata pelajaran secara otomatis dalam 1 klik atau tambah manual.</div>
+            <div class="d-flex justify-content-center flex-wrap gap-2">
+                @if(auth()->user()->isSchoolAdmin())
+                    <a href="{{ route('school.setup.index') }}" class="btn btn-sm btn-aplika-primary"><i class="bi bi-magic me-1"></i> Setup Cepat 1-Klik</a>
+                @endif
+                <a href="{{ route('school.classes.index') }}" class="btn btn-sm btn-aplika-secondary">Kelola rombel</a>
+            </div>
         </div>
     @elseif($students->isEmpty())
-        <div class="card-body text-center py-5 text-meta-sm">Belum ada siswa aktif di rombel ini.</div>
+        <div class="card-body text-center py-5">
+            <div class="text-meta-sm mb-3">Belum ada siswa aktif di rombel ini.</div>
+            @if(auth()->user()->isSchoolAdmin())
+                <a href="{{ route('school.students.import.form') }}" class="btn btn-sm btn-aplika-primary"><i class="bi bi-file-earmark-spreadsheet me-1"></i> Impor Siswa dari Excel</a>
+            @endif
+        </div>
     @else
         <form method="POST" action="{{ route('school.attendance.students.store') }}">
             @csrf

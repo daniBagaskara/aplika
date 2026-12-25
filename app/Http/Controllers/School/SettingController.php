@@ -44,6 +44,20 @@ class SettingController extends Controller
             'nss' => ['nullable', 'string', 'max:50'],
             'ppdb_open' => ['nullable', 'boolean'],
             'require_paid_for_exam_card' => ['nullable', 'boolean'],
+            'attendance_student_in' => ['nullable', 'date_format:H:i'],
+            'attendance_student_out' => ['nullable', 'date_format:H:i'],
+            'attendance_teacher_in' => ['nullable', 'date_format:H:i'],
+            'attendance_teacher_out' => ['nullable', 'date_format:H:i'],
+            'attendance_qr_ttl_seconds' => ['nullable', 'integer', 'min:15', 'max:300'],
+            'student_school_days' => ['nullable', 'array'],
+            'student_school_days.*' => ['integer', 'between:1,7'],
+            'teacher_school_days' => ['nullable', 'array'],
+            'teacher_school_days.*' => ['integer', 'between:1,7'],
+            'attendance_device_lock' => ['nullable', 'boolean'],
+            'attendance_geofence_enabled' => ['nullable', 'boolean'],
+            'attendance_latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'attendance_longitude' => ['nullable', 'numeric', 'between:-180,180'],
+            'attendance_radius_meters' => ['nullable', 'integer', 'min:30', 'max:5000'],
             'ppdb_wave_label' => ['required', 'string', 'max:100'],
             'bank_name' => ['nullable', 'string', 'max:80'],
             'bank_account_number' => ['nullable', 'string', 'max:60'],
@@ -84,6 +98,30 @@ class SettingController extends Controller
             'nss' => $validated['nss'] ?? null,
             'ppdb_open' => $request->boolean('ppdb_open'),
             'require_paid_for_exam_card' => $request->boolean('require_paid_for_exam_card'),
+            'attendance_student_in' => ($validated['attendance_student_in'] ?? $school->attendanceInCutoff('student')).':00',
+            'attendance_student_out' => ($validated['attendance_student_out'] ?? $school->attendanceOutTime('student')).':00',
+            'attendance_teacher_in' => ($validated['attendance_teacher_in'] ?? $school->attendanceInCutoff('teacher')).':00',
+            'attendance_teacher_out' => ($validated['attendance_teacher_out'] ?? $school->attendanceOutTime('teacher')).':00',
+            'attendance_qr_ttl_seconds' => (int) ($validated['attendance_qr_ttl_seconds'] ?? $school->attendanceQrTtl()),
+            'student_school_days' => $request->has('attendance_settings_present')
+                ? array_values(array_map('intval', $validated['student_school_days'] ?? [1, 2, 3, 4, 5]))
+                : $school->effectiveSchoolDays('student'),
+            'teacher_school_days' => $request->has('attendance_settings_present')
+                ? array_values(array_map('intval', $validated['teacher_school_days'] ?? [1, 2, 3, 4, 5]))
+                : $school->effectiveSchoolDays('teacher'),
+            'attendance_device_lock' => $request->has('attendance_settings_present')
+                ? $request->boolean('attendance_device_lock')
+                : (bool) $school->attendance_device_lock,
+            'attendance_geofence_enabled' => $request->has('attendance_settings_present')
+                ? $request->boolean('attendance_geofence_enabled')
+                : (bool) $school->attendance_geofence_enabled,
+            'attendance_latitude' => $request->has('attendance_settings_present')
+                ? ($validated['attendance_latitude'] ?? null)
+                : $school->attendance_latitude,
+            'attendance_longitude' => $request->has('attendance_settings_present')
+                ? ($validated['attendance_longitude'] ?? null)
+                : $school->attendance_longitude,
+            'attendance_radius_meters' => (int) ($validated['attendance_radius_meters'] ?? $school->attendanceRadiusMeters()),
             'ppdb_wave_label' => $validated['ppdb_wave_label'],
             'bank_name' => $validated['bank_name'] ?? null,
             'bank_account_number' => $validated['bank_account_number'] ?? null,

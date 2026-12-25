@@ -163,6 +163,12 @@
                                 @csrf
                                 <button type="submit" class="btn-ghost">Reset sandi</button>
                             </form>
+                            @if($st->user->bound_device_token)
+                                <form method="POST" action="{{ route('school.student-accounts.reset-device', $st) }}" class="d-inline">
+                                    @csrf
+                                    <button type="submit" class="btn-ghost text-warning" title="Terdaftar {{ $st->user->bound_device_at?->format('d M Y H:i') }}">Reset HP</button>
+                                </form>
+                            @endif
                             <form method="POST" action="{{ route('school.student-accounts.toggle-active', $st) }}" class="d-inline">
                                 @csrf @method('PATCH')
                                 <button type="submit" class="btn-ghost {{ $st->user->is_active ? 'text-danger' : 'text-success' }}">
@@ -209,6 +215,12 @@
                             @csrf
                             <button type="submit" class="btn-ghost">Reset sandi</button>
                         </form>
+                        @if($st->user->bound_device_token)
+                            <form method="POST" action="{{ route('school.student-accounts.reset-device', $st) }}">
+                                @csrf
+                                <button type="submit" class="btn-ghost text-warning">Reset HP</button>
+                            </form>
+                        @endif
                         <form method="POST" action="{{ route('school.student-accounts.toggle-active', $st) }}">
                             @csrf @method('PATCH')
                             <button type="submit" class="btn-ghost {{ $st->user->is_active ? 'text-danger' : 'text-success' }}">

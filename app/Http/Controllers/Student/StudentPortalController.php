@@ -9,30 +9,52 @@ use App\Models\ClassSchedule;
 use App\Models\ExamCard;
 use App\Models\ExamEvent;
 use App\Models\ExamSchedule;
+use App\Models\LeaveRequest;
 use App\Models\Opportunity;
 use App\Models\Payment;
 use App\Models\ReportCard;
 use App\Models\Student;
 use App\Models\StudentBill;
 use App\Models\StudentGrade;
+use App\Services\AcademicCalendarService;
+use App\Services\AttendanceQrService;
 use App\Services\DocumentSecurityService;
 use App\Services\ExamCardPdfService;
+use App\Services\LeaveRequestService;
 use App\Services\ProfilePhotoService;
 use App\Services\ReportCardService;
 use Barryvdh\DomPDF\Facade\Pdf;
+use DomainException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
 
 class StudentPortalController extends Controller
 {
-    public function dashboard(Request $request): View
-    {
+    public function dashboard(
+        Request $request,
+        AcademicCalendarService $calendarService,
+        AttendanceQrService $qrService
+    ): View {
         $student = $this->resolveStudent($request);
         $school = $student->school;
         $activeTerm = $school->activeTerm();
+        $holidayStatus = $calendarService->dayStatus($school, now(), Attendance::TARGET_STUDENT);
+        $upcomingCalendar = $calendarService->upcomingEvents($school, Attendance::TARGET_STUDENT, 4);
+        $qrToken = $qrService->generateToken($school, Attendance::TARGET_STUDENT, $student->id);
+
+        $todayAttendance = Attendance::withoutSchoolScope()
+            ->where('school_id', $school->id)
+            ->where('target_type', Attendance::TARGET_STUDENT)
+            ->where('student_id', $student->id)
+            ->where('attendance_date', now()->toDateString())
+            ->first();
 
         $dayOfWeek = (int) now()->dayOfWeekIso; // 1=Mon .. 7=Sun
         $todaySchedules = collect();
@@ -92,6 +114,10 @@ class StudentPortalController extends Controller
             'student',
             'school',
             'activeTerm',
+            'holidayStatus',
+            'upcomingCalendar',
+            'qrToken',
+            'todayAttendance',
             'todaySchedules',
             'avgGrade',
             'attendancePresent',
@@ -100,6 +126,159 @@ class StudentPortalController extends Controller
             'unpaidBillsTotal',
             'upcomingExamsCount'
         ));
+    }
+
+    public function attendance(
+        Request $request,
+        AcademicCalendarService $calendarService,
+        AttendanceQrService $qrService
+    ): View {
+        $student = $this->resolveStudent($request);
+        $school = $student->school;
+
+        $year = max(2020, min(2035, $request->integer('year') ?: (int) now()->year));
+        $month = max(1, min(12, $request->integer('month') ?: (int) now()->month));
+
+        $periodStart = Carbon::create($year, $month, 1)->startOfMonth();
+        $periodEnd = $periodStart->copy()->endOfMonth();
+
+        $records = Attendance::withoutSchoolScope()
+            ->where('school_id', $school->id)
+            ->where('target_type', Attendance::TARGET_STUDENT)
+            ->where('student_id', $student->id)
+            ->whereBetween('attendance_date', [$periodStart->toDateString(), $periodEnd->toDateString()])
+            ->orderByDesc('attendance_date')
+            ->get();
+
+        $summary = [
+            'present' => $records->where('status', Attendance::STATUS_PRESENT)->count(),
+            'late' => $records->where('status', Attendance::STATUS_LATE)->count(),
+            'sick' => $records->where('status', Attendance::STATUS_SICK)->count(),
+            'permission' => $records->where('status', Attendance::STATUS_PERMISSION)->count(),
+            'absent' => $records->where('status', Attendance::STATUS_ABSENT)->count(),
+            'total' => $records->count(),
+        ];
+
+        $effectiveDays = count($calendarService->effectiveDatesBetween($school, $periodStart, $periodEnd, Attendance::TARGET_STUDENT));
+        $holidayStatus = $calendarService->dayStatus($school, now(), Attendance::TARGET_STUDENT);
+
+        $todayAttendance = Attendance::withoutSchoolScope()
+            ->where('school_id', $school->id)
+            ->where('target_type', Attendance::TARGET_STUDENT)
+            ->where('student_id', $student->id)
+            ->where('attendance_date', now()->toDateString())
+            ->first();
+
+        $qrToken = ($school->hasGeofenceConfigured() || $school->attendance_device_lock)
+            ? null
+            : $qrService->generateToken($school, Attendance::TARGET_STUDENT, $student->id);
+
+        $leaveRequests = LeaveRequest::withoutSchoolScope()
+            ->with('reviewer')
+            ->where('school_id', $school->id)
+            ->where('requester_type', LeaveRequest::REQUESTER_STUDENT)
+            ->where('student_id', $student->id)
+            ->latest('id')
+            ->limit(25)
+            ->get();
+
+        $leaveCategories = LeaveRequest::categoryOptions(LeaveRequest::REQUESTER_STUDENT);
+
+        return view('student.attendance', compact(
+            'student',
+            'school',
+            'year',
+            'month',
+            'records',
+            'summary',
+            'effectiveDays',
+            'holidayStatus',
+            'todayAttendance',
+            'qrToken',
+            'leaveRequests',
+            'leaveCategories'
+        ));
+    }
+
+    public function attendanceQr(Request $request, AttendanceQrService $qrService): JsonResponse
+    {
+        $student = $this->resolveStudent($request);
+        $school = $student->school;
+        $lat = $request->filled('lat') ? (float) $request->input('lat') : null;
+        $lng = $request->filled('lng') ? (float) $request->input('lng') : null;
+
+        try {
+            $guard = $qrService->verifyIssuanceGuards($school, $request->user(), $request, $lat, $lng);
+        } catch (DomainException $e) {
+            return response()->json([
+                'ok' => false,
+                'message' => $e->getMessage(),
+            ], 422)->header('Cache-Control', 'no-store, no-cache, must-revalidate');
+        }
+
+        $token = $qrService->generateToken($school, Attendance::TARGET_STUDENT, $student->id);
+
+        $response = response()->json([
+            'ok' => true,
+            'distance_meters' => $guard['distance_meters'],
+            ...$token,
+        ])->header('Cache-Control', 'no-store, no-cache, must-revalidate');
+
+        if ($guard['cookie'] !== null) {
+            $response->withCookie($guard['cookie']);
+        }
+
+        return $response;
+    }
+
+    public function storeLeaveRequest(Request $request, LeaveRequestService $service): RedirectResponse
+    {
+        $student = $this->resolveStudent($request);
+
+        $validated = $request->validate([
+            'category' => ['required', Rule::in(array_keys(LeaveRequest::categoryOptions(LeaveRequest::REQUESTER_STUDENT)))],
+            'start_date' => ['required', 'date'],
+            'end_date' => ['required', 'date', 'after_or_equal:start_date'],
+            'planned_time' => ['nullable', 'date_format:H:i'],
+            'reason' => ['required', 'string', 'min:5', 'max:1000'],
+            'attachment' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:3072'],
+        ]);
+
+        if (Carbon::parse($validated['start_date'])->diffInDays(Carbon::parse($validated['end_date'])) > 60) {
+            return back()
+                ->withErrors(['end_date' => 'Rentang tanggal pengajuan izin maksimal 60 hari.'])
+                ->withInput();
+        }
+
+        $service->submitForStudent(
+            school: $student->school,
+            student: $student,
+            submitter: $request->user(),
+            data: $validated,
+            attachment: $request->file('attachment')
+        );
+
+        return redirect()
+            ->route('student.attendance')
+            ->with('success', 'Pengajuan izin berhasil dikirim ke Wali Kelas untuk persetujuan.');
+    }
+
+    public function leaveAttachment(Request $request, LeaveRequest $leaveRequest): Response
+    {
+        $student = $this->resolveStudent($request);
+        if ((int) $leaveRequest->school_id !== (int) $student->school_id
+            || (int) $leaveRequest->student_id !== (int) $student->id) {
+            abort(403);
+        }
+
+        if (empty($leaveRequest->attachment_path) || ! Storage::disk('local')->exists($leaveRequest->attachment_path)) {
+            abort(404);
+        }
+
+        return Storage::disk('local')->response($leaveRequest->attachment_path, null, [
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+        ]);
     }
 
     public function schedules(Request $request): View

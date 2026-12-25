@@ -8,10 +8,15 @@ use App\Models\School;
 use App\Models\Student;
 use App\Models\Teacher;
 use DomainException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class AttendanceService
 {
+    public function __construct(
+        private readonly AcademicCalendarService $calendarService
+    ) {
+    }
     /**
      * @param  array<int|string, array{status?:string, notes?:string|null}>  $entries
      */
@@ -37,7 +42,8 @@ class AttendanceService
             ->pluck('id')
             ->all();
         $allowedLookup = array_flip($validStudentIds);
-        $allowedStatuses = array_keys(Attendance::statusOptions());
+        $allowedStatuses = array_keys(Attendance::statusOptions(false));
+        $activeTermId = $school->activeTerm()?->id;
 
         $saved = 0;
 
@@ -49,6 +55,7 @@ class AttendanceService
             $allowedLookup,
             $allowedStatuses,
             $recordedBy,
+            $activeTermId,
             &$saved
         ): void {
             foreach ($entries as $rawStudentId => $row) {
@@ -70,6 +77,7 @@ class AttendanceService
                         'student_id' => $studentId,
                     ],
                     [
+                        'academic_term_id' => $activeTermId,
                         'class_id' => $classId,
                         'teacher_id' => null,
                         'status' => $status,
@@ -102,7 +110,8 @@ class AttendanceService
             ->pluck('id')
             ->all();
         $allowedLookup = array_flip($validTeacherIds);
-        $allowedStatuses = array_keys(Attendance::statusOptions());
+        $allowedStatuses = array_keys(Attendance::statusOptions(true));
+        $activeTermId = $school->activeTerm()?->id;
 
         $saved = 0;
 
@@ -113,6 +122,7 @@ class AttendanceService
             $allowedLookup,
             $allowedStatuses,
             $recordedBy,
+            $activeTermId,
             &$saved
         ): void {
             foreach ($entries as $rawTeacherId => $row) {
@@ -134,6 +144,7 @@ class AttendanceService
                         'teacher_id' => $teacherId,
                     ],
                     [
+                        'academic_term_id' => $activeTermId,
                         'student_id' => null,
                         'class_id' => null,
                         'status' => $status,
@@ -165,32 +176,45 @@ class AttendanceService
         ?int $semester = null,
         ?int $classId = null
     ): array {
-        $query = Attendance::withoutSchoolScope()
+        $year = max(2020, min(2035, $year));
+        if ($month !== null) {
+            $month = max(1, min(12, $month));
+        }
+
+        $periodStart = $month !== null
+            ? Carbon::create($year, $month, 1)->startOfMonth()
+            : ($semester === 1 ? Carbon::create($year, 7, 1) : Carbon::create($year, 1, 1));
+        $periodEnd = $month !== null
+            ? Carbon::create($year, $month, 1)->endOfMonth()
+            : ($semester === 1 ? Carbon::create($year, 12, 31) : Carbon::create($year, 6, 30));
+
+        $entityColumn = $targetType === Attendance::TARGET_TEACHER ? 'teacher_id' : 'student_id';
+
+        // Index-friendly range scan + SQL GROUP BY aggregation (zero Eloquent hydration overhead)
+        $aggQuery = DB::table('attendances')
+            ->select($entityColumn.' as entity_id', 'status', DB::raw('COUNT(*) as cnt'))
             ->where('school_id', $school->id)
             ->where('target_type', $targetType)
-            ->whereYear('attendance_date', $year);
-
-        if ($month !== null) {
-            $query->whereMonth('attendance_date', $month);
-        } elseif ($semester === 1) {
-            $query->whereBetween(DB::raw('MONTH(attendance_date)'), [7, 12]);
-        } elseif ($semester === 2) {
-            $query->whereBetween(DB::raw('MONTH(attendance_date)'), [1, 6]);
-        }
+            ->whereBetween('attendance_date', [$periodStart->toDateString(), $periodEnd->toDateString()])
+            ->whereNotNull($entityColumn)
+            ->groupBy($entityColumn, 'status');
 
         if ($targetType === Attendance::TARGET_STUDENT && $classId !== null) {
-            $query->where('class_id', $classId);
+            $aggQuery->where('class_id', $classId);
         }
 
-        $records = $query->get();
+        $aggregated = $aggQuery->get();
 
         $chart = [
             'present' => 0,
             'late' => 0,
+            'duty' => 0,
             'sick' => 0,
             'permission' => 0,
             'absent' => 0,
         ];
+
+        $effectiveDaysCount = count($this->calendarService->effectiveDatesBetween($school, $periodStart, $periodEnd, $targetType));
 
         $grouped = [];
         if ($targetType === Attendance::TARGET_TEACHER) {
@@ -198,8 +222,7 @@ class AttendanceService
                 ->where('school_id', $school->id)
                 ->where('status', 'active')
                 ->orderBy('full_name')
-                ->get()
-                ->keyBy('id');
+                ->get(['id', 'full_name', 'position']);
 
             foreach ($teachers as $teacher) {
                 $grouped[$teacher->id] = [
@@ -207,6 +230,7 @@ class AttendanceService
                     'meta' => $teacher->position,
                     'present' => 0,
                     'late' => 0,
+                    'duty' => 0,
                     'sick' => 0,
                     'permission' => 0,
                     'absent' => 0,
@@ -214,21 +238,9 @@ class AttendanceService
                     'rate' => 0.0,
                 ];
             }
-
-            foreach ($records as $rec) {
-                $id = $rec->teacher_id;
-                if ($id === null || ! isset($grouped[$id])) {
-                    continue;
-                }
-                if (isset($grouped[$id][$rec->status])) {
-                    $grouped[$id][$rec->status]++;
-                    $grouped[$id]['total']++;
-                    $chart[$rec->status]++;
-                }
-            }
         } else {
             $studentsQuery = Student::withoutSchoolScope()
-                ->with('academicClass')
+                ->with('academicClass:id,name')
                 ->where('school_id', $school->id)
                 ->where('status', 'active')
                 ->orderBy('full_name');
@@ -237,12 +249,13 @@ class AttendanceService
                 $studentsQuery->where('class_id', $classId);
             }
 
-            foreach ($studentsQuery->get() as $student) {
+            foreach ($studentsQuery->get(['id', 'full_name', 'nis', 'class_id']) as $student) {
                 $grouped[$student->id] = [
                     'name' => $student->full_name,
                     'meta' => $student->nis.' · '.($student->academicClass?->name ?? 'Tanpa rombel'),
                     'present' => 0,
                     'late' => 0,
+                    'duty' => 0,
                     'sick' => 0,
                     'permission' => 0,
                     'absent' => 0,
@@ -250,29 +263,30 @@ class AttendanceService
                     'rate' => 0.0,
                 ];
             }
+        }
 
-            foreach ($records as $rec) {
-                $id = $rec->student_id;
-                if ($id === null || ! isset($grouped[$id])) {
-                    continue;
-                }
-                if (isset($grouped[$id][$rec->status])) {
-                    $grouped[$id][$rec->status]++;
-                    $grouped[$id]['total']++;
-                    $chart[$rec->status]++;
-                }
+        foreach ($aggregated as $row) {
+            $id = (int) $row->entity_id;
+            $status = (string) $row->status;
+            $cnt = (int) $row->cnt;
+            if (! isset($grouped[$id]) || ! isset($grouped[$id][$status])) {
+                continue;
             }
+            $grouped[$id][$status] += $cnt;
+            $grouped[$id]['total'] += $cnt;
+            $chart[$status] += $cnt;
         }
 
         foreach ($grouped as &$item) {
             if ($item['total'] > 0) {
-                $item['rate'] = round((($item['present'] + $item['late']) / $item['total']) * 100, 1);
+                $item['rate'] = round((($item['present'] + $item['late'] + $item['duty']) / $item['total']) * 100, 1);
             }
         }
 
         return [
             'rows' => array_values($grouped),
             'chart' => $chart,
+            'effective_days' => $effectiveDaysCount,
         ];
     }
 

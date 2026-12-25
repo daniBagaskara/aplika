@@ -7,6 +7,7 @@
     <nav class="aplika-segmented" aria-label="Menu absensi">
         <a href="{{ route('school.attendance.index') }}">Siswa</a>
         <a href="{{ route('school.attendance.teachers') }}" class="active">Guru &amp; staf</a>
+        <a href="{{ route('school.attendance.scanner') }}">Scanner QR</a>
         <a href="{{ route('school.attendance.recap') }}">Rekap</a>
         @if(auth()->user()->school?->hasFeature('attendance_analytics'))
             <a href="{{ route('school.attendance.analytics') }}">Analitik</a>

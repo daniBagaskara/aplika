@@ -82,9 +82,26 @@
     </div>
 @endif
 
-@if($terms->isEmpty() || $classes->isEmpty())
+@if($terms->isEmpty() || $classes->isEmpty() || $subjects->isEmpty())
     <div class="card card-aplika">
-        <div class="card-body text-center py-5 text-meta-sm">Buat semester dan kelas terlebih dahulu.</div>
+        <div class="card-body text-center py-5">
+            <div class="fw-semibold mb-1">Data awal belum lengkap untuk menyusun jadwal</div>
+            <div class="text-meta-sm mb-3">
+                Pastikan sudah tersedia:
+                <span class="{{ $terms->isNotEmpty() ? 'text-success' : 'text-danger fw-medium' }}">1. Semester</span> &rarr;
+                <span class="{{ $classes->isNotEmpty() ? 'text-success' : 'text-danger fw-medium' }}">2. Kelas/Rombel</span> &rarr;
+                <span class="{{ $subjects->isNotEmpty() ? 'text-success' : 'text-danger fw-medium' }}">3. Mata Pelajaran</span>.
+            </div>
+            @if(auth()->user()->isSchoolAdmin())
+                <div class="d-flex justify-content-center flex-wrap gap-2">
+                    <a href="{{ route('school.setup.index') }}" class="btn btn-sm btn-aplika-primary">
+                        <i class="bi bi-magic me-1"></i> Buat Otomatis via Setup 1-Klik
+                    </a>
+                    <a href="{{ route('school.classes.index') }}" class="btn btn-sm btn-aplika-secondary">Kelola Kelas</a>
+                    <a href="{{ route('school.subjects.index') }}" class="btn btn-sm btn-aplika-secondary">Kelola Mapel</a>
+                </div>
+            @endif
+        </div>
     </div>
 @else
     <div class="row g-3">

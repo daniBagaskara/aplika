@@ -19,15 +19,26 @@ class Attendance extends Model
     public const STATUS_PERMISSION = 'permission';
     public const STATUS_ABSENT = 'absent';
     public const STATUS_LATE = 'late';
+    public const STATUS_DUTY = 'duty';
+
+    public const METHOD_MANUAL = 'manual';
+    public const METHOD_QR_CAMERA = 'qr_camera';
+    public const METHOD_QR_SCANNER = 'qr_scanner';
+    public const METHOD_LEAVE_REQUEST = 'leave_request';
 
     protected $fillable = [
         'school_id',
+        'academic_term_id',
         'attendance_date',
         'target_type',
         'student_id',
         'teacher_id',
         'class_id',
         'status',
+        'check_in_at',
+        'check_out_at',
+        'check_in_method',
+        'check_out_method',
         'notes',
         'recorded_by',
     ];
@@ -36,7 +47,14 @@ class Attendance extends Model
     {
         return [
             'attendance_date' => 'date',
+            'check_in_at' => 'datetime',
+            'check_out_at' => 'datetime',
         ];
+    }
+
+    public function academicTerm(): BelongsTo
+    {
+        return $this->belongsTo(AcademicTerm::class, 'academic_term_id');
     }
 
     public function student(): BelongsTo
@@ -62,28 +80,44 @@ class Attendance extends Model
     /**
      * @return array<string, string>
      */
-    public static function statusOptions(): array
+    public static function statusOptions(bool $includeDuty = false): array
     {
-        return [
+        $options = [
             self::STATUS_PRESENT => 'Hadir',
             self::STATUS_LATE => 'Terlambat',
             self::STATUS_SICK => 'Sakit',
             self::STATUS_PERMISSION => 'Izin',
             self::STATUS_ABSENT => 'Alpa',
         ];
+
+        if ($includeDuty) {
+            $options[self::STATUS_DUTY] = 'Dinas';
+        }
+
+        return $options;
     }
 
     public function statusLabel(): string
     {
-        return self::statusOptions()[$this->status] ?? ucfirst($this->status);
+        return self::statusOptions(true)[$this->status] ?? ucfirst($this->status);
     }
 
     public function statusBadgeClass(): string
     {
         return match ($this->status) {
-            self::STATUS_PRESENT => 'status-active',
+            self::STATUS_PRESENT, self::STATUS_DUTY => 'status-active',
             self::STATUS_LATE, self::STATUS_SICK, self::STATUS_PERMISSION => 'status-warning',
             default => 'status-danger',
+        };
+    }
+
+    public function methodLabel(?string $method = null): string
+    {
+        return match ($method ?? $this->check_in_method) {
+            self::METHOD_QR_CAMERA => 'QR Kamera',
+            self::METHOD_QR_SCANNER => 'QR Scanner',
+            self::METHOD_LEAVE_REQUEST => 'Izin Disetujui',
+            default => 'Manual',
         };
     }
 }

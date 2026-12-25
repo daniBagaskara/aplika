@@ -162,4 +162,23 @@ class StudentAccountController extends Controller
 
         return back()->with('success', "Akun {$student->full_name} {$label}.");
     }
+
+    public function resetDevice(Student $student): RedirectResponse
+    {
+        Gate::authorize('update', $student);
+
+        if (! $student->user_id) {
+            return back()->with('error', 'Siswa belum memiliki akun portal.');
+        }
+
+        $user = User::withoutSchoolScope()
+            ->where('id', $student->user_id)
+            ->where('school_id', $student->school_id)
+            ->where('role', UserRole::Student->value)
+            ->firstOrFail();
+
+        $user->resetBoundDevice();
+
+        return back()->with('success', "Ikatan perangkat HP {$student->full_name} berhasil direset. Siswa dapat mendaftarkan HP baru saat membuka QR Absensi.");
+    }
 }

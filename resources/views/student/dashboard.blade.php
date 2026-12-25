@@ -5,14 +5,58 @@
 @section('content')
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <div>
-        <h1 class="aplika-page-title">{{ $student->full_name }}</h1>
+        <h1 class="aplika-page-title mb-0">{{ $student->full_name }}</h1>
         <div class="text-meta-sm tabular-nums">
             {{ $student->nis }} &middot; {{ $student->academicClass?->name ?? 'Belum ada kelas' }}{{ $activeTerm ? ' · '.$activeTerm->label : '' }}
+            &middot; <span class="js-live-date"></span>
         </div>
     </div>
-    @if($student->cohort_year)
-        <span class="plan-tag tabular-nums">Angkatan {{ $student->cohort_year }}</span>
-    @endif
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <span class="plan-tag tabular-nums fs-6 px-3 py-1">
+            <i class="bi bi-clock me-1"></i><span class="js-live-clock">--:--:--</span>
+        </span>
+        <a href="{{ route('student.attendance') }}" class="btn btn-sm btn-aplika-primary">
+            <i class="bi bi-qr-code me-1"></i> QR Absensi
+        </a>
+    </div>
+</div>
+
+@if($holidayStatus['is_day_off'])
+    <div class="alert-aplika alert-aplika-success mb-3">
+        <div>
+            <i class="bi bi-calendar-heart me-2"></i>
+            <strong>Hari Libur:</strong> {{ $holidayStatus['label'] }}. Tidak wajib absen hari ini.
+        </div>
+    </div>
+@endif
+
+<div class="card card-aplika mb-3">
+    <div class="card-body py-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <div class="text-meta mb-1">Status absensi hari ini</div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                @if($todayAttendance)
+                    <span class="status-pill {{ $todayAttendance->statusBadgeClass() }}">
+                        <span class="status-dot"></span><span>{{ $todayAttendance->statusLabel() }}</span>
+                    </span>
+                    <span class="small text-muted tabular-nums">
+                        Masuk: <strong>{{ $todayAttendance->check_in_at?->format('H:i') ?? '-' }}</strong>
+                        &middot; Pulang: <strong>{{ $todayAttendance->check_out_at?->format('H:i') ?? '-' }}</strong>
+                    </span>
+                @else
+                    <span class="status-pill {{ $holidayStatus['is_day_off'] ? 'status-neutral' : 'status-warning' }}">
+                        <span class="status-dot"></span><span>{{ $holidayStatus['is_day_off'] ? 'Hari Libur' : 'Belum Absen' }}</span>
+                    </span>
+                    <span class="small text-muted tabular-nums">Batas masuk {{ $school->attendanceInCutoff('student') }}</span>
+                @endif
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ route('student.attendance') }}" class="btn btn-sm btn-aplika-secondary">
+                <i class="bi bi-file-earmark-bar-graph me-1"></i> Laporan &amp; Izin
+            </a>
+        </div>
+    </div>
 </div>
 
 <div class="row g-3 mb-4">
@@ -30,7 +74,7 @@
             <div class="card-body">
                 <div class="kpi-label"><i class="bi bi-calendar2-check"></i><span>Kehadiran</span></div>
                 <div class="kpi-value">{{ $attendanceTotal > 0 ? round(($attendancePresent / $attendanceTotal) * 100).'%' : '-' }}</div>
-                <div class="kpi-meta tabular-nums">{{ $attendancePresent }}/{{ $attendanceTotal }} hadir</div>
+                <div class="kpi-meta tabular-nums"><a href="{{ route('student.attendance') }}" class="text-decoration-none text-aplika-primary fw-medium">{{ $attendancePresent }}/{{ $attendanceTotal }} hadir</a></div>
             </div>
         </div>
     </div>
@@ -104,4 +148,29 @@
         </div>
     </div>
 </div>
+
+@if($upcomingCalendar->isNotEmpty())
+    <div class="card card-aplika mt-3">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h2 class="aplika-section-title">Kalender pendidikan terdekat</h2>
+            <span class="plan-tag tabular-nums">{{ $upcomingCalendar->count() }} agenda</span>
+        </div>
+        <div class="aplika-list-divider">
+            @foreach($upcomingCalendar as $ev)
+                <div class="aplika-list-row d-flex justify-content-between align-items-center gap-2">
+                    <div class="min-w-0">
+                        <div class="fw-semibold text-truncate">{{ $ev->title }}</div>
+                        <div class="text-meta tabular-nums">
+                            {{ $ev->start_date->format('d M Y') }}@if(! $ev->start_date->isSameDay($ev->end_date)) &ndash; {{ $ev->end_date->format('d M Y') }}@endif
+                            &middot; {{ $ev->typeLabel() }}
+                        </div>
+                    </div>
+                    <span class="status-pill {{ $ev->is_day_off ? 'status-warning' : 'status-active' }} flex-shrink-0">
+                        <span class="status-dot"></span><span>{{ $ev->is_day_off ? 'Libur' : 'Agenda' }}</span>
+                    </span>
+                </div>
+            @endforeach
+        </div>
+    </div>
+@endif
 @endsection

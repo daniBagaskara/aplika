@@ -39,6 +39,38 @@
                         </select>
                     </div>
                     <div class="col-12 border-top pt-3 mt-2">
+                        <label class="form-label">Akun login guru (Dashboard Guru &amp; QR Absensi)</label>
+                        @if($teacher->user)
+                            <div class="info-callout info-callout-neutral mb-2 py-2 px-3 small">
+                                Terhubung ke akun: <strong>{{ $teacher->user->name }}</strong> ({{ $teacher->user->email }})
+                            </div>
+                        @endif
+                        <select name="account_mode" id="teacherAccountMode" class="form-select form-select-sm mb-2">
+                            <option value="keep" @selected(old('account_mode', 'keep') === 'keep')>{{ $teacher->user ? 'Pertahankan tautan saat ini' : 'Tetap tanpa akun login' }}</option>
+                            <option value="existing" @selected(old('account_mode') === 'existing')>Tautkan ke akun staf yang sudah ada</option>
+                            <option value="create" @selected(old('account_mode') === 'create')>Buat akun login guru baru</option>
+                            @if($teacher->user)
+                                <option value="none" @selected(old('account_mode') === 'none')>Putuskan tautan akun</option>
+                            @endif
+                        </select>
+                        <div id="accountExistingWrap" class="mb-2 d-none">
+                            <select name="user_id" class="form-select form-select-sm">
+                                <option value="">Pilih akun staf...</option>
+                                @foreach($availableUsers as $u)
+                                    <option value="{{ $u->id }}" @selected((int) old('user_id', $teacher->user_id) === $u->id)>{{ $u->name }} ({{ $u->email }} &middot; {{ $u->role->label() }})</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div id="accountCreateWrap" class="row g-2 d-none">
+                            <div class="col-md-6">
+                                <input type="email" name="account_email" value="{{ old('account_email') }}" class="form-control form-control-sm" placeholder="Email login guru baru">
+                            </div>
+                            <div class="col-md-6">
+                                <input type="text" name="account_password" value="{{ old('account_password') }}" class="form-control form-control-sm" placeholder="Kata sandi sementara (min. 8 karakter)">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 border-top pt-3 mt-2">
                         <label class="form-label">Foto profil <span class="text-meta">(opsional)</span></label>
                         <div class="d-flex flex-wrap align-items-center gap-3">
                             @if($teacher->photoUrl())

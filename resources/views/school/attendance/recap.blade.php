@@ -9,6 +9,7 @@
         @if(auth()->user()->hasRole('school_admin', 'principal'))
             <a href="{{ route('school.attendance.teachers') }}">Guru &amp; staf</a>
         @endif
+        <a href="{{ route('school.attendance.scanner') }}">Scanner QR</a>
         <a href="{{ route('school.attendance.recap') }}" class="active">Rekap</a>
         @if($school->hasFeature('attendance_analytics'))
             <a href="{{ route('school.attendance.analytics') }}">Analitik</a>
@@ -81,7 +82,10 @@
     </div>
     <div class="col-lg-7">
         <div class="card card-aplika h-100">
-            <div class="card-header"><h2 class="aplika-section-title">Total catatan</h2></div>
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h2 class="aplika-section-title">Total catatan</h2>
+                <span class="plan-tag tabular-nums">{{ $recap['effective_days'] ?? 0 }} hari efektif</span>
+            </div>
             <div class="aplika-list-divider">
                 <div class="aplika-list-row d-flex justify-content-between">
                     <span>Hadir tepat waktu</span>
@@ -91,6 +95,12 @@
                     <span>Terlambat</span>
                     <strong class="tabular-nums text-aplika-warning">{{ number_format($recap['chart']['late']) }}</strong>
                 </div>
+                @if($targetType === 'teacher')
+                    <div class="aplika-list-row d-flex justify-content-between">
+                        <span>Tugas Dinas Luar</span>
+                        <strong class="tabular-nums text-primary">{{ number_format($recap['chart']['duty'] ?? 0) }}</strong>
+                    </div>
+                @endif
                 <div class="aplika-list-row d-flex justify-content-between">
                     <span>Sakit</span>
                     <strong class="tabular-nums">{{ number_format($recap['chart']['sick']) }}</strong>
@@ -123,6 +133,9 @@
                     <th>Keterangan</th>
                     <th class="text-center">Hadir</th>
                     <th class="text-center">Telat</th>
+                    @if($targetType === 'teacher')
+                        <th class="text-center">Dinas</th>
+                    @endif
                     <th class="text-center">Sakit</th>
                     <th class="text-center">Izin</th>
                     <th class="text-center">Alpa</th>
@@ -136,6 +149,9 @@
                         <td class="text-muted tabular-nums">{{ $row['meta'] }}</td>
                         <td class="text-center tabular-nums">{{ $row['present'] }}</td>
                         <td class="text-center tabular-nums">{{ $row['late'] }}</td>
+                        @if($targetType === 'teacher')
+                            <td class="text-center tabular-nums text-primary fw-medium">{{ $row['duty'] ?? 0 }}</td>
+                        @endif
                         <td class="text-center tabular-nums">{{ $row['sick'] }}</td>
                         <td class="text-center tabular-nums">{{ $row['permission'] }}</td>
                         <td class="text-center tabular-nums">{{ $row['absent'] }}</td>
@@ -161,6 +177,9 @@
                     <div class="d-flex flex-wrap gap-3 text-meta tabular-nums">
                         <span>H: <strong class="text-aplika-active">{{ $row['present'] }}</strong></span>
                         <span>T: <strong class="text-aplika-warning">{{ $row['late'] }}</strong></span>
+                        @if($targetType === 'teacher')
+                            <span>D: <strong class="text-primary">{{ $row['duty'] ?? 0 }}</strong></span>
+                        @endif
                         <span>S: <strong class="text-dark">{{ $row['sick'] }}</strong></span>
                         <span>I: <strong class="text-dark">{{ $row['permission'] }}</strong></span>
                         <span>A: <strong class="text-aplika-danger">{{ $row['absent'] }}</strong></span>
@@ -200,25 +219,50 @@ document.addEventListener('DOMContentLoaded', function () {
     const canvas = document.getElementById('attendanceChart');
     if (!canvas || typeof Chart === 'undefined') return;
 
+    const isTeacherTarget = @json($targetType === 'teacher');
+    const chartLabels = isTeacherTarget
+        ? ['Hadir', 'Terlambat', 'Dinas', 'Sakit', 'Izin', 'Alpa']
+        : ['Hadir', 'Terlambat', 'Sakit', 'Izin', 'Alpa'];
+    const chartData = isTeacherTarget
+        ? [
+            {{ $recap['chart']['present'] }},
+            {{ $recap['chart']['late'] }},
+            {{ $recap['chart']['duty'] ?? 0 }},
+            {{ $recap['chart']['sick'] }},
+            {{ $recap['chart']['permission'] }},
+            {{ $recap['chart']['absent'] }}
+        ]
+        : [
+            {{ $recap['chart']['present'] }},
+            {{ $recap['chart']['late'] }},
+            {{ $recap['chart']['sick'] }},
+            {{ $recap['chart']['permission'] }},
+            {{ $recap['chart']['absent'] }}
+        ];
+    const chartColors = isTeacherTarget
+        ? [
+            window.aplikaToken('--aplika-accent-bar', '#0D9488'),
+            window.aplikaToken('--aplika-warning-dot', '#D97706'),
+            '#0284C7',
+            window.aplikaToken('--aplika-primary', '#1D4ED8'),
+            window.aplikaToken('--aplika-neutral-dot', '#94A3B8'),
+            window.aplikaToken('--aplika-danger-dot', '#DC2626')
+        ]
+        : [
+            window.aplikaToken('--aplika-accent-bar', '#0D9488'),
+            window.aplikaToken('--aplika-warning-dot', '#D97706'),
+            window.aplikaToken('--aplika-primary', '#1D4ED8'),
+            window.aplikaToken('--aplika-neutral-dot', '#94A3B8'),
+            window.aplikaToken('--aplika-danger-dot', '#DC2626')
+        ];
+
     new Chart(canvas, {
         type: 'doughnut',
         data: {
-            labels: ['Hadir', 'Terlambat', 'Sakit', 'Izin', 'Alpa'],
+            labels: chartLabels,
             datasets: [{
-                data: [
-                    {{ $recap['chart']['present'] }},
-                    {{ $recap['chart']['late'] }},
-                    {{ $recap['chart']['sick'] }},
-                    {{ $recap['chart']['permission'] }},
-                    {{ $recap['chart']['absent'] }}
-                ],
-                backgroundColor: [
-                    window.aplikaToken('--aplika-accent-bar', '#0D9488'),
-                    window.aplikaToken('--aplika-warning-dot', '#D97706'),
-                    window.aplikaToken('--aplika-primary', '#1D4ED8'),
-                    window.aplikaToken('--aplika-neutral-dot', '#94A3B8'),
-                    window.aplikaToken('--aplika-danger-dot', '#DC2626')
-                ],
+                data: chartData,
+                backgroundColor: chartColors,
                 borderWidth: 0
             }]
         },

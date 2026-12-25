@@ -38,6 +38,30 @@
                         </select>
                     </div>
                     <div class="col-12 border-top pt-3 mt-2">
+                        <label class="form-label">Akun login guru (untuk Dashboard Guru &amp; QR Absensi)</label>
+                        <select name="account_mode" id="teacherAccountMode" class="form-select form-select-sm mb-2">
+                            <option value="none" @selected(old('account_mode', 'none') === 'none')>Belum dihubungkan ke akun login</option>
+                            <option value="existing" @selected(old('account_mode') === 'existing')>Tautkan ke akun staf yang sudah ada</option>
+                            <option value="create" @selected(old('account_mode') === 'create')>Buat akun login guru baru sekarang</option>
+                        </select>
+                        <div id="accountExistingWrap" class="mb-2 d-none">
+                            <select name="user_id" class="form-select form-select-sm">
+                                <option value="">Pilih akun staf...</option>
+                                @foreach($availableUsers as $u)
+                                    <option value="{{ $u->id }}" @selected((int) old('user_id') === $u->id)>{{ $u->name }} ({{ $u->email }} &middot; {{ $u->role->label() }})</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div id="accountCreateWrap" class="row g-2 d-none">
+                            <div class="col-md-6">
+                                <input type="email" name="account_email" value="{{ old('account_email') }}" class="form-control form-control-sm" placeholder="Email login guru">
+                            </div>
+                            <div class="col-md-6">
+                                <input type="text" name="account_password" value="{{ old('account_password') }}" class="form-control form-control-sm" placeholder="Kata sandi sementara (min. 8 karakter)">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 border-top pt-3 mt-2">
                         <label class="form-label">Foto profil <span class="text-meta">(opsional)</span></label>
                         <input type="file" name="photo" class="form-control" accept=".jpg,.jpeg,.png,.webp">
                         <div class="form-text">JPG/PNG/WebP maks. 2 MB. Otomatis dikompres dan disimpan privat.</div>

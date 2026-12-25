@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\DocumentVerificationController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\School\AcademicCalendarController;
 use App\Http\Controllers\School\AcademicClassController;
 use App\Http\Controllers\School\AcademicTermController;
 use App\Http\Controllers\School\AssetController;
@@ -14,12 +15,14 @@ use App\Http\Controllers\School\DashboardController as SchoolDashboardController
 use App\Http\Controllers\School\ExamController;
 use App\Http\Controllers\School\FinanceController;
 use App\Http\Controllers\School\GradeController;
+use App\Http\Controllers\School\LeaveRequestController;
 use App\Http\Controllers\School\LetterController;
 use App\Http\Controllers\School\LetterTemplateController;
 use App\Http\Controllers\School\OpportunityController as SchoolOpportunityController;
 use App\Http\Controllers\School\PpdbApplicantController;
 use App\Http\Controllers\School\PpdbWaveController;
 use App\Http\Controllers\School\PublicPpdbController;
+use App\Http\Controllers\School\QuickSetupController;
 use App\Http\Controllers\School\ReportCardController;
 use App\Http\Controllers\School\ReportTemplateController;
 use App\Http\Controllers\School\ScheduleController;
@@ -152,6 +155,10 @@ Route::prefix('siswa')
     ->middleware(['auth', 'active.user', 'password.changed', 'role:student', 'school.active', 'plan.feature:student_portal'])
     ->group(function (): void {
         Route::get('/', [StudentPortalController::class, 'dashboard'])->name('dashboard');
+        Route::get('/absensi', [StudentPortalController::class, 'attendance'])->name('attendance');
+        Route::get('/absensi/qr', [StudentPortalController::class, 'attendanceQr'])->middleware('throttle:30,1')->name('attendance.qr');
+        Route::post('/izin', [StudentPortalController::class, 'storeLeaveRequest'])->middleware('throttle:10,1')->name('leaves.store');
+        Route::get('/izin/{leaveRequest}/lampiran', [StudentPortalController::class, 'leaveAttachment'])->name('leaves.attachment');
         Route::get('/jadwal', [StudentPortalController::class, 'schedules'])->name('schedules');
         Route::get('/nilai', [StudentPortalController::class, 'grades'])->name('grades');
         Route::get('/raport/{reportCard}/pdf', [StudentPortalController::class, 'downloadReportPdf'])->name('reports.pdf');
@@ -177,6 +184,13 @@ Route::middleware(['auth', 'active.user', 'password.changed', 'role:school_admin
         Route::get('/dashboard', [SchoolDashboardController::class, 'index'])->name('dashboard');
 
         Route::prefix('school')->name('school.')->group(function (): void {
+            // Setup Cepat 1-Klik (Khusus Admin Sekolah) & Pusat Panduan (Semua Staf/Guru)
+            Route::middleware('role:school_admin')->group(function (): void {
+                Route::get('setup', [QuickSetupController::class, 'index'])->name('setup.index');
+                Route::post('setup', [QuickSetupController::class, 'apply'])->name('setup.apply');
+            });
+            Route::get('help', [QuickSetupController::class, 'help'])->name('help.index');
+
             // Manajemen Akun Staf Sekolah (Khusus Admin Sekolah)
             Route::middleware('role:school_admin')->group(function (): void {
                 Route::resource('users', SchoolUserController::class)->except(['show']);
@@ -188,6 +202,7 @@ Route::middleware(['auth', 'active.user', 'password.changed', 'role:school_admin
                 Route::get('student-accounts', [StudentAccountController::class, 'index'])->name('student-accounts.index');
                 Route::post('student-accounts/generate', [StudentAccountController::class, 'generateBulk'])->name('student-accounts.generate');
                 Route::post('student-accounts/{student}/reset-password', [StudentAccountController::class, 'resetPassword'])->name('student-accounts.reset-password');
+                Route::post('student-accounts/{student}/reset-device', [StudentAccountController::class, 'resetDevice'])->name('student-accounts.reset-device');
                 Route::patch('student-accounts/{student}/toggle-active', [StudentAccountController::class, 'toggleActive'])->name('student-accounts.toggle-active');
             });
 
@@ -206,6 +221,15 @@ Route::middleware(['auth', 'active.user', 'password.changed', 'role:school_admin
                 Route::post('terms', [AcademicTermController::class, 'store'])->name('terms.store');
                 Route::patch('terms/{academicTerm}/activate', [AcademicTermController::class, 'activate'])->name('terms.activate');
                 Route::delete('terms/{academicTerm}', [AcademicTermController::class, 'destroy'])->name('terms.destroy');
+            });
+
+            // Akademik: Kalender Pendidikan & Hari Libur
+            Route::middleware(['role:school_admin,principal,teacher', 'plan.feature:academic_master'])->group(function (): void {
+                Route::get('calendar', [AcademicCalendarController::class, 'index'])->name('calendar.index');
+            });
+            Route::middleware(['role:school_admin', 'plan.feature:academic_master'])->group(function (): void {
+                Route::post('calendar', [AcademicCalendarController::class, 'store'])->name('calendar.store');
+                Route::delete('calendar/{schoolHoliday}', [AcademicCalendarController::class, 'destroy'])->name('calendar.destroy');
             });
 
             // Akademik: Kategori Kelas / Jurusan / Program
@@ -326,6 +350,7 @@ Route::middleware(['auth', 'active.user', 'password.changed', 'role:school_admin
                 Route::post('teachers', [TeacherController::class, 'store'])->name('teachers.store');
                 Route::get('teachers/{teacher}/edit', [TeacherController::class, 'edit'])->name('teachers.edit');
                 Route::put('teachers/{teacher}', [TeacherController::class, 'update'])->name('teachers.update');
+                Route::post('teachers/{teacher}/reset-device', [TeacherController::class, 'resetDevice'])->name('teachers.reset-device');
                 Route::delete('teachers/{teacher}', [TeacherController::class, 'destroy'])->name('teachers.destroy');
             });
 
@@ -414,6 +439,11 @@ Route::middleware(['auth', 'active.user', 'password.changed', 'role:school_admin
             Route::middleware(['role:school_admin,principal,teacher', 'plan.feature:attendance_basic'])->group(function (): void {
                 Route::get('attendance', [AttendanceController::class, 'index'])->name('attendance.index');
                 Route::post('attendance/students', [AttendanceController::class, 'storeStudents'])->name('attendance.students.store');
+                Route::get('attendance/scanner', [AttendanceController::class, 'scanner'])->name('attendance.scanner');
+                Route::post('attendance/scanner/scan', [AttendanceController::class, 'scan'])->middleware('throttle:120,1')->name('attendance.scanner.scan');
+                Route::get('attendance/my-qr', [AttendanceController::class, 'myQr'])->middleware('throttle:30,1')->name('attendance.my-qr');
+                Route::get('attendance/my-photo', [AttendanceController::class, 'myPhoto'])->name('attendance.my-photo');
+                Route::get('attendance/my-report', [AttendanceController::class, 'myReport'])->name('attendance.my-report');
             });
             Route::middleware(['role:school_admin,principal', 'plan.feature:attendance_teacher_recap'])->group(function (): void {
                 Route::get('attendance/teachers', [AttendanceController::class, 'teachers'])->name('attendance.teachers');
@@ -424,6 +454,15 @@ Route::middleware(['auth', 'active.user', 'password.changed', 'role:school_admin
             });
             Route::middleware(['role:school_admin,principal,teacher', 'plan.feature:attendance_analytics'])->group(function (): void {
                 Route::get('attendance/analytics', [AttendanceController::class, 'analytics'])->name('attendance.analytics');
+            });
+
+            // Perizinan & Approval (Siswa & Guru)
+            Route::middleware(['role:school_admin,principal,teacher', 'plan.feature:attendance_basic'])->group(function (): void {
+                Route::get('leaves', [LeaveRequestController::class, 'index'])->name('leaves.index');
+                Route::post('leaves/teachers', [LeaveRequestController::class, 'storeTeacher'])->middleware('throttle:10,1')->name('leaves.teachers.store');
+                Route::post('leaves/{leaveRequest}/approve', [LeaveRequestController::class, 'approve'])->name('leaves.approve');
+                Route::post('leaves/{leaveRequest}/reject', [LeaveRequestController::class, 'reject'])->name('leaves.reject');
+                Route::get('leaves/{leaveRequest}/attachment', [LeaveRequestController::class, 'attachment'])->name('leaves.attachment');
             });
 
             // Keuangan & Tagihan SPP
