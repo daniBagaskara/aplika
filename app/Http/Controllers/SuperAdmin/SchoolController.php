@@ -12,6 +12,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -112,6 +113,7 @@ class SchoolController extends Controller
                 'password' => $validated['admin_password'],
                 'role' => UserRole::SchoolAdmin,
                 'is_active' => true,
+                'must_change_password' => true,
             ]);
 
             return $school;
@@ -188,5 +190,27 @@ class SchoolController extends Controller
         return redirect()
             ->route('super-admin.schools.show', $school)
             ->with('success', "Pengaturan sekolah {$school->name} berhasil diperbarui.");
+    }
+
+    public function resetUserPassword(School $school, User $user): RedirectResponse
+    {
+        if ((int) $user->school_id !== (int) $school->id || $user->isSuperAdmin()) {
+            abort(404);
+        }
+
+        $tempPassword = 'apk-'.Str::lower(Str::random(8));
+
+        $user->update([
+            'password' => $tempPassword,
+            'must_change_password' => true,
+        ]);
+
+        return back()
+            ->with('success', "Kata sandi {$user->name} berhasil direset. Pengguna wajib menggantinya saat login berikutnya.")
+            ->with('reset_credential', [
+                'name' => $user->name,
+                'email' => $user->email,
+                'password' => $tempPassword,
+            ]);
     }
 }

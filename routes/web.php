@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\DocumentVerificationController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\School\AcademicClassController;
 use App\Http\Controllers\School\AcademicTermController;
 use App\Http\Controllers\School\AssetController;
@@ -75,11 +77,30 @@ Route::prefix('ppdb')->name('ppdb.public.')->group(function (): void {
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
     Route::post('/login', [LoginController::class, 'login'])->name('login.attempt');
+
+    // Lupa & Reset Kata Sandi via Email
+    Route::get('/lupa-kata-sandi', [PasswordResetController::class, 'showRequestForm'])->name('password.request');
+    Route::post('/lupa-kata-sandi', [PasswordResetController::class, 'sendResetLink'])->middleware('throttle:5,1')->name('password.email');
+    Route::get('/reset-kata-sandi/{token}', [PasswordResetController::class, 'showResetForm'])->name('password.reset');
+    Route::post('/reset-kata-sandi', [PasswordResetController::class, 'resetPassword'])->middleware('throttle:8,1')->name('password.update');
 });
 
 Route::post('/logout', [LoginController::class, 'logout'])
     ->middleware('auth')
     ->name('logout');
+
+// Wajib ganti kata sandi default/sementara (login pertama atau pasca reset)
+Route::middleware(['auth', 'active.user'])->group(function (): void {
+    Route::get('/wajib-ganti-password', [ProfileController::class, 'forceChangeForm'])->name('password.force.form');
+    Route::put('/wajib-ganti-password', [ProfileController::class, 'forceChangeUpdate'])->name('password.force.update');
+});
+
+// Profil & ganti kata sandi sendiri (semua akun staf, kepala sekolah, bendahara, guru, super admin)
+Route::middleware(['auth', 'active.user', 'password.changed', 'role:super_admin,school_admin,treasurer,teacher,principal'])->group(function (): void {
+    Route::get('/profil', [ProfileController::class, 'show'])->name('profile.show');
+    Route::put('/profil', [ProfileController::class, 'updateProfile'])->name('profile.update');
+    Route::put('/profil/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
+});
 
 /*
 |--------------------------------------------------------------------------
@@ -88,11 +109,12 @@ Route::post('/logout', [LoginController::class, 'logout'])
 */
 Route::prefix('super-admin')
     ->name('super-admin.')
-    ->middleware(['auth', 'active.user', 'role:super_admin'])
+    ->middleware(['auth', 'active.user', 'password.changed', 'role:super_admin'])
     ->group(function (): void {
         Route::get('/', [SuperAdminDashboardController::class, 'index'])->name('dashboard');
 
         Route::resource('schools', SuperAdminSchoolController::class)->except(['destroy']);
+        Route::post('schools/{school}/users/{user}/reset-password', [SuperAdminSchoolController::class, 'resetUserPassword'])->name('schools.users.reset-password');
         Route::resource('plans', SuperAdminPlanController::class)->only(['index', 'edit', 'update']);
         Route::resource('opportunities', SuperAdminOpportunityController::class)->except(['show']);
 
@@ -127,7 +149,7 @@ Route::middleware(['auth', 'active.user', 'role:school_admin,principal,treasurer
 */
 Route::prefix('siswa')
     ->name('student.')
-    ->middleware(['auth', 'active.user', 'role:student', 'school.active', 'plan.feature:student_portal'])
+    ->middleware(['auth', 'active.user', 'password.changed', 'role:student', 'school.active', 'plan.feature:student_portal'])
     ->group(function (): void {
         Route::get('/', [StudentPortalController::class, 'dashboard'])->name('dashboard');
         Route::get('/jadwal', [StudentPortalController::class, 'schedules'])->name('schedules');
@@ -150,7 +172,7 @@ Route::prefix('siswa')
 | Area Operasional Sekolah ERP (Full Akses Semua Paket Basic/Pro/Premium)
 |--------------------------------------------------------------------------
 */
-Route::middleware(['auth', 'active.user', 'role:school_admin,treasurer,teacher,principal', 'school.active'])
+Route::middleware(['auth', 'active.user', 'password.changed', 'role:school_admin,treasurer,teacher,principal', 'school.active'])
     ->group(function (): void {
         Route::get('/dashboard', [SchoolDashboardController::class, 'index'])->name('dashboard');
 
@@ -158,6 +180,7 @@ Route::middleware(['auth', 'active.user', 'role:school_admin,treasurer,teacher,p
             // Manajemen Akun Staf Sekolah (Khusus Admin Sekolah)
             Route::middleware('role:school_admin')->group(function (): void {
                 Route::resource('users', SchoolUserController::class)->except(['show']);
+                Route::post('users/{user}/reset-password', [SchoolUserController::class, 'resetPassword'])->name('users.reset-password');
             });
 
             // Akun Portal Siswa (Khusus Paket Pro & Premium)

@@ -121,7 +121,10 @@ class StudentAccountController extends Controller
             ->where('id', $student->user_id)
             ->where('school_id', $student->school_id)
             ->where('role', UserRole::Student->value)
-            ->update(['password' => bcrypt($newPassword)]);
+            ->update([
+                'password' => bcrypt($newPassword),
+                'must_change_password' => true,
+            ]);
 
         return back()
             ->with('success', "Kata sandi {$student->full_name} direset.")

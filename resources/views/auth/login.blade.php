@@ -24,6 +24,12 @@
 
             <h1 class="h5 fw-semibold mb-4">Masuk</h1>
 
+            @if(session('success'))
+                <div class="alert-aplika alert-aplika-success py-2 px-3 mb-3">
+                    <div>{{ session('success') }}</div>
+                </div>
+            @endif
+
             @if($errors->any())
                 <div class="alert-aplika alert-aplika-danger py-2 px-3 mb-3">
                     <div>{{ $errors->first() }}</div>
@@ -45,7 +51,10 @@
                 </div>
 
                 <div class="mb-3">
-                    <label for="password" class="form-label">Kata sandi</label>
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <label for="password" class="form-label mb-0">Kata sandi</label>
+                        <a href="{{ route('password.request') }}" class="small text-decoration-none text-aplika-primary fw-medium">Lupa kata sandi?</a>
+                    </div>
                     <input type="password"
                            id="password"
                            name="password"

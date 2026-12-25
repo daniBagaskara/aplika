@@ -21,6 +21,18 @@
     </div>
 </div>
 
+@if(session('reset_credential'))
+    @php $cred = session('reset_credential'); @endphp
+    <div class="info-callout mb-3">
+        <div class="fw-semibold text-dark mb-1">Kata sandi sementara untuk {{ $cred['name'] }} (sampaikan ke admin/staf terkait):</div>
+        <div class="tabular-nums small">
+            Email: <strong>{{ $cred['email'] }}</strong> &middot;
+            Kata sandi baru: <code class="fs-6 fw-bold">{{ $cred['password'] }}</code>
+        </div>
+        <div class="text-meta mt-1">Pesan ini hanya tampil sekali. Pengguna wajib menggantinya saat login berikutnya.</div>
+    </div>
+@endif
+
 <div class="row g-3 mb-4">
     <div class="col-6 col-md-4">
         <div class="card card-aplika h-100">
@@ -77,6 +89,7 @@
                             <th>Pengguna</th>
                             <th>Peran</th>
                             <th>Status</th>
+                            <th class="text-end">Aksi</th>
                         </tr>
                         </thead>
                         <tbody>
@@ -92,6 +105,15 @@
                                         <span class="status-dot"></span>
                                         <span>{{ $u->is_active ? 'Aktif' : 'Nonaktif' }}</span>
                                     </span>
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    @unless($u->isSuperAdmin())
+                                        <form method="POST" action="{{ route('super-admin.schools.users.reset-password', [$school, $u]) }}"
+                                              onsubmit="return confirm('Reset kata sandi {{ $u->name }} ke sandi sementara acak?');">
+                                            @csrf
+                                            <button type="submit" class="btn-ghost">Reset sandi</button>
+                                        </form>
+                                    @endunless
                                 </td>
                             </tr>
                         @endforeach
@@ -113,6 +135,15 @@
                                     <span>{{ $u->is_active ? 'Aktif' : 'Nonaktif' }}</span>
                                 </span>
                             </div>
+                            @unless($u->isSuperAdmin())
+                                <div class="mt-2">
+                                    <form method="POST" action="{{ route('super-admin.schools.users.reset-password', [$school, $u]) }}"
+                                          onsubmit="return confirm('Reset kata sandi {{ $u->name }}?');">
+                                        @csrf
+                                        <button type="submit" class="btn btn-sm btn-aplika-secondary">Reset sandi</button>
+                                    </form>
+                                </div>
+                            @endunless
                         </div>
                     @endforeach
                 </div>

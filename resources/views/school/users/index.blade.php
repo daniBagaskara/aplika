@@ -13,6 +13,18 @@
     </a>
 </div>
 
+@if(session('reset_credential'))
+    @php $cred = session('reset_credential'); @endphp
+    <div class="info-callout mb-3">
+        <div class="fw-semibold text-dark mb-1">Kata sandi sementara untuk {{ $cred['name'] }} (catat &amp; sampaikan langsung):</div>
+        <div class="tabular-nums small">
+            Email: <strong>{{ $cred['email'] }}</strong> &middot;
+            Kata sandi baru: <code class="fs-6 fw-bold">{{ $cred['password'] }}</code>
+        </div>
+        <div class="text-meta mt-1">Pesan ini hanya tampil sekali. Pengguna wajib menggantinya saat login berikutnya.</div>
+    </div>
+@endif
+
 <div class="card card-aplika">
     @if($users->isEmpty())
         <div class="card-body text-center py-5">
@@ -51,6 +63,12 @@
                         <td class="text-end text-nowrap">
                             <a href="{{ route('school.users.edit', $u) }}" class="btn-ghost">Ubah</a>
                             @if((int) auth()->id() !== (int) $u->id)
+                                <form method="POST" action="{{ route('school.users.reset-password', $u) }}"
+                                      class="d-inline"
+                                      onsubmit="return confirm('Reset kata sandi {{ $u->name }} ke sandi sementara acak?');">
+                                    @csrf
+                                    <button type="submit" class="btn-ghost">Reset sandi</button>
+                                </form>
                                 <form method="POST" action="{{ route('school.users.destroy', $u) }}"
                                       class="d-inline"
                                       onsubmit="return confirm('Hapus akun {{ $u->name }}?');">
@@ -84,6 +102,10 @@
                         <div class="aplika-mobile-actions">
                             <a href="{{ route('school.users.edit', $u) }}" class="btn-ghost">Ubah</a>
                             @if((int) auth()->id() !== (int) $u->id)
+                                <form method="POST" action="{{ route('school.users.reset-password', $u) }}" onsubmit="return confirm('Reset kata sandi {{ $u->name }}?');">
+                                    @csrf
+                                    <button type="submit" class="btn-ghost">Reset sandi</button>
+                                </form>
                                 <form method="POST" action="{{ route('school.users.destroy', $u) }}" onsubmit="return confirm('Hapus akun {{ $u->name }}?');">
                                     @csrf
                                     @method('DELETE')

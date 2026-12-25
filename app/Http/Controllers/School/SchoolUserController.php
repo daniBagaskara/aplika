@@ -9,6 +9,7 @@ use App\Services\QuotaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -65,6 +66,7 @@ class SchoolUserController extends Controller
             'role' => UserRole::from($validated['role']),
             'password' => $validated['password'],
             'is_active' => $request->boolean('is_active', true),
+            'must_change_password' => $request->boolean('must_change_password', true),
         ]);
 
         return redirect()
@@ -113,6 +115,30 @@ class SchoolUserController extends Controller
         return redirect()
             ->route('school.users.index')
             ->with('success', "Data pengguna {$user->name} berhasil diperbarui.");
+    }
+
+    public function resetPassword(Request $request, User $user): RedirectResponse
+    {
+        Gate::authorize('update', $user);
+
+        if ((int) $request->user()->id === (int) $user->id) {
+            return back()->with('error', 'Untuk mengganti kata sandi Anda sendiri, gunakan menu Profil Saya.');
+        }
+
+        $tempPassword = 'stf-'.Str::lower(Str::random(8));
+
+        $user->update([
+            'password' => $tempPassword,
+            'must_change_password' => true,
+        ]);
+
+        return back()
+            ->with('success', "Kata sandi {$user->name} berhasil direset. Staf wajib menggantinya saat login berikutnya.")
+            ->with('reset_credential', [
+                'name' => $user->name,
+                'email' => $user->email,
+                'password' => $tempPassword,
+            ]);
     }
 
     public function destroy(User $user): RedirectResponse

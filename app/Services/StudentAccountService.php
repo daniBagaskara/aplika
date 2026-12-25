@@ -63,6 +63,7 @@ class StudentAccountService
                     'password' => $plainPassword,
                     'role' => UserRole::Student,
                     'is_active' => true,
+                    'must_change_password' => true,
                 ]);
 
                 $student->update(['user_id' => $user->id]);

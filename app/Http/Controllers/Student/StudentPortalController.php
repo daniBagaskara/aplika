@@ -399,7 +399,15 @@ class StudentPortalController extends Controller
             return back()->withErrors(['current_password' => 'Kata sandi saat ini tidak sesuai.']);
         }
 
-        $user->update(['password' => $validated['password']]);
+        if (Hash::check($validated['password'], $user->password)) {
+            return back()->withErrors(['password' => 'Kata sandi baru harus berbeda dari kata sandi sebelumnya.']);
+        }
+
+        $user->update([
+            'password' => $validated['password'],
+            'must_change_password' => false,
+            'password_changed_at' => now(),
+        ]);
         $request->session()->regenerate();
 
         return back()->with('success', 'Kata sandi diperbarui.');

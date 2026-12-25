@@ -300,6 +300,12 @@
                                 <div>{{ $authUser->role->label() }}</div>
                             </li>
                             <li>
+                                <a href="{{ route('profile.show') }}" class="dropdown-item py-2">
+                                    <i class="bi bi-person-gear me-2"></i>Profil saya
+                                </a>
+                            </li>
+                            <li><hr class="dropdown-divider my-1"></li>
+                            <li>
                                 <form action="{{ route('logout') }}" method="POST" class="m-0">
                                     @csrf
                                     <button type="submit" class="dropdown-item text-danger fw-medium py-2">

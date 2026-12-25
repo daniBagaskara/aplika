@@ -61,6 +61,15 @@
                             <input type="password" name="password_confirmation" class="form-control" placeholder="Ketik ulang kata sandi" required>
                         </div>
 
+                        <div class="col-12">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="must_change_password" id="must_change_password" value="1" @checked(old('must_change_password', true))>
+                                <label class="form-check-label fw-medium" for="must_change_password">
+                                    Wajibkan pengguna mengganti kata sandi default saat login pertama
+                                </label>
+                            </div>
+                        </div>
+
                         <div class="col-12 d-flex gap-2 pt-2">
                             <button type="submit" class="btn btn-aplika-primary px-4">Simpan Akun Pengguna</button>
                             <a href="{{ route('school.users.index') }}" class="btn btn-light border">Batal</a>

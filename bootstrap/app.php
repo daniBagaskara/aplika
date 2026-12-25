@@ -1,6 +1,7 @@
 <?php
 
 use App\Exceptions\QuotaExceededException;
+use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\EnsurePlanFeature;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\EnsureSchoolSubscriptionIsActive;
@@ -33,6 +34,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'active.user' => EnsureUserIsActive::class,
+            'password.changed' => EnsurePasswordChanged::class,
             'role' => EnsureRole::class,
             'school.active' => EnsureSchoolSubscriptionIsActive::class,
             'plan.feature' => EnsurePlanFeature::class,
