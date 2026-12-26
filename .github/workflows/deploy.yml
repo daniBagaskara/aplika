@@ -1,19 +1,58 @@
-name: Deploy Aplika to cPanel
+name: CI/CD Aplika
 
 on:
+  pull_request:
+    branches:
+      - main
   push:
     branches:
       - main
-  workflow_dispatch: # Supaya bisa dijalankan manual lewat tombol di tab Actions
+  workflow_dispatch: # Jalankan manual dari tab Actions GitHub
 
 jobs:
-  deploy:
+  test:
+    name: CI - Test Laravel (PHPUnit)
     runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: yes
+          MYSQL_DATABASE: aplika_testing
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=5
 
     steps:
       - name: Checkout kode
         uses: actions/checkout@v4
 
+      - name: Setup PHP 8.5
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: pdo_mysql, mbstring, openssl, fileinfo, gd, intl, zip, bcmath, curl, xml, dom
+          coverage: none
+
+      - name: Install dependensi Composer
+        run: composer install --prefer-dist --no-progress --no-interaction
+
+      - name: Siapkan .env testing
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Jalankan PHPUnit Test
+        run: php artisan test
+
+  deploy:
+    name: CD - Deploy ke cPanel
+    needs: test
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+
+    steps:
       - name: Deploy ke cPanel via SSH
         uses: appleboy/ssh-action@v1.2.0
         with:
