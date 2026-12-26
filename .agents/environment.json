@@ -1,0 +1,9 @@
+{
+  "install": "bash .agents/setup.sh",
+  "terminals": [
+    {
+      "name": "MariaDB",
+      "command": "mariadbd --no-defaults --datadir=\"$HOME/.local/share/mariadb/data\" --socket=\"$HOME/.local/share/mariadb/run/mysqld.sock\" --pid-file=\"$HOME/.local/share/mariadb/run/mysqld.pid\" --port=3306 --bind-address=127.0.0.1"
+    }
+  ]
+}
