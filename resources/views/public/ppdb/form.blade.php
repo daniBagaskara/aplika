@@ -3,6 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
     <title>PPDB {{ $school->name }} — Aplika</title>
     <link rel="icon" type="image/jpeg" href="{{ asset('assets/images/aplika-logo.jpg') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -191,7 +192,7 @@
         </div>
 
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
-            <span class="text-meta">Didukung oleh <strong>Aplika</strong> &middot; Data &amp; berkas disimpan privat.</span>
+            <span class="text-meta">Didukung oleh <a href="{{ route('home') }}" target="_blank" rel="noopener" class="fw-semibold text-decoration-none text-aplika-primary">Aplika — Portal Sekolah</a> &middot; Data &amp; berkas disimpan privat.</span>
             <button type="submit" class="btn btn-aplika-primary px-4 py-2">
                 <i class="bi bi-send me-1"></i> Kirim pendaftaran
             </button>
