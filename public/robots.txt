@@ -1,2 +1,17 @@
 User-agent: *
-Disallow:
+Allow: /
+Disallow: /dashboard
+Disallow: /super-admin
+Disallow: /siswa
+Disallow: /school/
+Disallow: /profil
+Disallow: /wajib-ganti-password
+Disallow: /lupa-kata-sandi
+Disallow: /reset-kata-sandi
+Disallow: /subscription/
+Disallow: /ppdb/
+Disallow: /verifikasi-surat/
+Disallow: /verifikasi-dokumen/
+Disallow: /media/
+
+Sitemap: https://aplika-indonesia.web.id/sitemap.xml

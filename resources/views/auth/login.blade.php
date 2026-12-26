@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="robots" content="noindex, nofollow">
     <title>Masuk — Aplika</title>
     <link rel="icon" type="image/jpeg" href="{{ asset('assets/images/aplika-logo.jpg') }}">
     <link rel="manifest" href="{{ asset('manifest.webmanifest') }}?v=2">
@@ -87,6 +88,9 @@
                     <i class="bi bi-phone me-1"></i> Pasang Aplika di HP (PWA)
                 </button>
             </form>
+            <div class="text-center mt-4 pt-2 border-top">
+                <a href="{{ route('home') }}" class="small text-decoration-none text-muted">&larr; Kembali ke Beranda Aplika</a>
+            </div>
         </div>
     </div>
 </div>

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\DocumentVerificationController;
+use App\Http\Controllers\LandingController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\School\AcademicCalendarController;
 use App\Http\Controllers\School\AcademicClassController;
@@ -42,7 +43,8 @@ use App\Http\Controllers\SuperAdmin\PlanController as SuperAdminPlanController;
 use App\Http\Controllers\SuperAdmin\SchoolController as SuperAdminSchoolController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', [LoginController::class, 'home'])->name('home');
+Route::get('/', [LandingController::class, 'index'])->name('home');
+Route::get('/sitemap.xml', [LandingController::class, 'sitemap'])->name('sitemap');
 
 Route::get('/media/school-logo/{school}', [SettingController::class, 'logo'])->name('school.logo');
 Route::get('/media/school/{school}/{type}', [SettingController::class, 'media'])
